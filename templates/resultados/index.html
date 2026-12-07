@@ -33,33 +33,67 @@
         </div>
     </div>
 
-    <div class="card">
-        <div class="card-header"><h5 class="card-title mb-0"><i class="fas fa-list me-2"></i>Órdenes Pendientes de Resultados</h5></div>
-        <div class="card-body">
-            <table class="table table-striped table-hover">
-                <thead class="table-dark">
-                    <tr><th>Orden</th><th>Fecha</th><th>Paciente</th><th>Cédula</th><th>Prioridad</th><th>Estado</th><th>Acciones</th></tr>
-                </thead>
-                <tbody>
-                {% for o in ordenes %}
-                    <tr>
-                        <td><strong>{{ o.correlativo }}</strong></td>
-                        <td>{{ o.fecha|fecha('%d/%m/%Y %H:%M') }}</td>
-                        <td>{{ o.paciente.nombre_completo if o.paciente else '—' }}</td>
-                        <td>{{ o.paciente.cedula if o.paciente else '—' }}</td>
-                        <td>{% if o.prioridad == 'urgente' %}<span class="badge bg-danger">URGENTE</span>{% else %}<span class="badge bg-secondary">Rutina</span>{% endif %}</td>
-                        <td><span class="badge bg-{{ {'pendiente_muestra':'secondary','muestra_tomada':'info','en_proceso':'primary','validado':'success'}.get(o.estado,'secondary') }}">{{ o.estado_label }}</span></td>
-                        <td>
-                            <a href="{{ url_for('resultados.orden', orden_id=o.id) }}" class="btn btn-sm btn-primary"><i class="fas fa-edit me-1"></i>Capturar</a>
-                            <a href="{{ url_for('ordenes.detalle', id=o.id) }}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-eye"></i></a>
-                        </td>
-                    </tr>
-                {% else %}
-                    <tr><td colspan="7" class="text-center text-muted py-4">No hay órdenes en flujo de resultados</td></tr>
-                {% endfor %}
-                </tbody>
-            </table>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="card-title mb-0"><i class="fas fa-vials me-2"></i>Órdenes Pendientes de Resultados</h5>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">{{ ordenes|length }} orden{{ 'es' if ordenes|length != 1 }}</span>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+    {% for o in ordenes %}
+        {% set color_estado = {'pendiente_muestra':'#6c757d','muestra_tomada':'#0dcaf0','en_proceso':'#3b82f6','validado':'#198754'}.get(o.estado,'#6c757d') %}
+        <div class="col">
+            <div class="card h-100 orden-card border-0 shadow-sm" style="border-left: 4px solid {{ color_estado }} !important;">
+                <div class="card-body">
+                    <div class="d-flex align-items-start">
+                        <div class="orden-icon me-3" style="background: {{ color_estado }}22; color: {{ color_estado }};">
+                            <i class="fas fa-microscope"></i>
+                        </div>
+                        <div class="flex-grow-1 min-w-0">
+                            <h6 class="mb-1">{{ o.correlativo }}</h6>
+                            <div class="text-truncate fw-semibold">{{ o.paciente.nombre_completo if o.paciente else '—' }}</div>
+                            <small class="text-muted">{{ o.paciente.cedula if o.paciente else '' }}</small>
+                            <div class="mt-2 d-flex flex-wrap gap-1">
+                                <span class="badge bg-{{ {'pendiente_muestra':'secondary','muestra_tomada':'info','en_proceso':'primary','validado':'success'}.get(o.estado,'secondary') }}">{{ o.estado_label }}</span>
+                                {% if o.prioridad == 'urgente' %}<span class="badge bg-danger">URGENTE</span>{% else %}<span class="badge bg-secondary-subtle text-secondary border">Rutina</span>{% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <ul class="list-unstyled small mt-3 mb-0">
+                        <li><i class="fas fa-calendar fa-fw text-muted me-2"></i>{{ o.fecha|fecha('%d/%m/%Y %H:%M') }}</li>
+                        <li><i class="fas fa-vials fa-fw text-muted me-2"></i>{{ o.items|length }} examen{{ 'es' if o.items|length != 1 }}</li>
+                        {% if o.medico %}<li class="text-truncate"><i class="fas fa-user-md fa-fw text-muted me-2"></i>{{ o.medico.nombre_completo }}</li>{% endif %}
+                    </ul>
+                </div>
+                <div class="card-footer bg-transparent border-0 pt-2">
+                    <div class="d-flex gap-2">
+                        <a href="{{ url_for('resultados.orden', orden_id=o.id) }}" class="btn btn-sm btn-primary flex-grow-1"><i class="fas fa-edit me-1"></i>Capturar</a>
+                        <a href="{{ url_for('ordenes.detalle', id=o.id) }}" class="btn btn-sm btn-outline-secondary" title="Ver orden"><i class="fas fa-eye"></i></a>
+                    </div>
+                </div>
+            </div>
         </div>
+    {% else %}
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center text-muted py-5">
+                    <i class="fas fa-vials fa-3x mb-3 d-block opacity-25"></i>
+                    No hay órdenes en flujo de resultados{% if q or estado %} con esos filtros{% endif %}
+                </div>
+            </div>
+        </div>
+    {% endfor %}
     </div>
 </div>
+
+<style>
+.orden-card { transition: transform .15s ease, box-shadow .15s ease; }
+.orden-card:hover { transform: translateY(-3px); box-shadow: 0 .5rem 1rem rgba(0,0,0,.12) !important; }
+.orden-icon {
+    width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 1.1rem;
+}
+.min-w-0 { min-width: 0; }
+.badge { font-weight: 500; }
+</style>
 {% endblock %}

@@ -35,52 +35,57 @@
         </div>
     </div>
 
-    <div class="card">
-        <div class="card-header">
-            <h5 class="card-title mb-0"><i class="fas fa-list me-2"></i>Lista de Pacientes</h5>
-        </div>
-        <div class="card-body">
-            <table class="table table-striped table-hover" id="pacientesTable">
-                <thead class="table-dark">
-                    <tr>
-                        <th>Cédula / Pasaporte</th>
-                        <th>Nombre</th>
-                        <th>Apellido</th>
-                        <th>Edad</th>
-                        <th>Sexo</th>
-                        <th>Teléfono</th>
-                        <th>Email</th>
-                        <th>Médico Tratante</th>
-                        <th>Acciones</th>
-                    </tr>
-                </thead>
-                <tbody>
-                {% for p in pacientes %}
-                    <tr>
-                        <td><strong>{{ p.cedula }}</strong></td>
-                        <td>{{ p.nombre }}</td>
-                        <td>{{ p.apellido }}</td>
-                        <td>{{ p.edad if p.edad is not none else '—' }}</td>
-                        <td><span class="badge bg-{{ 'primary' if p.sexo == 'Masculino' else 'danger' if p.sexo == 'Femenino' else 'secondary' }}">{{ p.sexo or '—' }}</span></td>
-                        <td>{{ p.telefono or 'N/A' }}</td>
-                        <td>{{ p.email or 'N/A' }}</td>
-                        <td>{{ p.medico_tratante.nombre_completo if p.medico_tratante else '—' }}</td>
-                        <td>
-                            <div class="btn-group" role="group">
-                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="verPaciente({{ p.id }})" title="Ver"><i class="fas fa-eye"></i></button>
-                                <a href="{{ url_for('pacientes.editar', id=p.id) }}" class="btn btn-sm btn-outline-warning" title="Editar"><i class="fas fa-edit"></i></a>
-                                <form method="POST" action="{{ url_for('pacientes.eliminar', id=p.id) }}" class="d-inline" onsubmit="return confirm('¿Desactivar este paciente?');">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Desactivar"><i class="fas fa-trash"></i></button>
-                                </form>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="card-title mb-0"><i class="fas fa-users me-2"></i>Pacientes Registrados</h5>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">{{ pacientes|length }} registro{{ 's' if pacientes|length != 1 }}</span>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+    {% for p in pacientes %}
+        {% set iniciales = ((p.nombre or '')[:1] ~ (p.apellido or '')[:1])|upper %}
+        <div class="col">
+            <div class="card h-100 paciente-card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-start">
+                        <div class="paciente-avatar me-3">{{ iniciales }}</div>
+                        <div class="flex-grow-1 min-w-0">
+                            <h6 class="mb-1 text-truncate" title="{{ p.nombre }} {{ p.apellido }}">{{ p.nombre }} {{ p.apellido }}</h6>
+                            <span class="badge bg-dark-subtle text-dark border">{{ p.cedula }}</span>
+                            <div class="mt-2 d-flex flex-wrap gap-1">
+                                {% if p.edad is not none %}<span class="badge bg-secondary-subtle text-secondary border"><i class="fas fa-birthday-cake me-1"></i>{{ p.edad }} años</span>{% endif %}
+                                {% if p.sexo %}<span class="badge bg-{{ 'primary' if p.sexo == 'Masculino' else 'danger' if p.sexo == 'Femenino' else 'secondary' }}-subtle text-{{ 'primary' if p.sexo == 'Masculino' else 'danger' if p.sexo == 'Femenino' else 'secondary' }} border">{{ p.sexo }}</span>{% endif %}
+                                {% if p.grupo_sanguineo %}<span class="badge bg-danger-subtle text-danger border"><i class="fas fa-tint me-1"></i>{{ p.grupo_sanguineo }}</span>{% endif %}
                             </div>
-                        </td>
-                    </tr>
-                {% else %}
-                    <tr><td colspan="9" class="text-center text-muted py-4"><i class="fas fa-inbox fa-2x mb-2 d-block"></i>No hay pacientes registrados</td></tr>
-                {% endfor %}
-                </tbody>
-            </table>
+                        </div>
+                    </div>
+
+                    <ul class="list-unstyled small mt-3 mb-2 paciente-info">
+                        <li><i class="fas fa-phone fa-fw text-muted me-2"></i>{{ p.telefono or 'Sin teléfono' }}</li>
+                        <li class="text-truncate"><i class="fas fa-envelope fa-fw text-muted me-2"></i>{{ p.email or 'Sin email' }}</li>
+                        <li class="text-truncate"><i class="fas fa-user-md fa-fw text-muted me-2"></i>{{ p.medico_tratante.nombre_completo if p.medico_tratante else 'Sin médico tratante' }}</li>
+                    </ul>
+                </div>
+                <div class="card-footer bg-transparent border-0 pt-0">
+                    <div class="d-flex justify-content-end gap-1">
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="verPaciente({{ p.id }})" title="Ver ficha"><i class="fas fa-eye"></i></button>
+                        <a href="{{ url_for('pacientes.editar', id=p.id) }}" class="btn btn-sm btn-outline-warning" title="Editar"><i class="fas fa-edit"></i></a>
+                        <form method="POST" action="{{ url_for('pacientes.eliminar', id=p.id) }}" class="d-inline" onsubmit="return confirm('¿Desactivar este paciente?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Desactivar"><i class="fas fa-trash"></i></button>
+                        </form>
+                    </div>
+                </div>
+            </div>
         </div>
+    {% else %}
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center text-muted py-5">
+                    <i class="fas fa-inbox fa-3x mb-3 d-block opacity-25"></i>
+                    No hay pacientes registrados{% if q %} para "{{ q }}"{% endif %}
+                </div>
+            </div>
+        </div>
+    {% endfor %}
     </div>
 </div>
 
@@ -95,6 +100,19 @@
         </div>
     </div>
 </div>
+
+<style>
+.paciente-card { transition: transform .15s ease, box-shadow .15s ease; border-left: 4px solid #3b82f6 !important; }
+.paciente-card:hover { transform: translateY(-3px); box-shadow: 0 .5rem 1rem rgba(0,0,0,.12) !important; }
+.paciente-avatar {
+    width: 48px; height: 48px; border-radius: 12px; flex-shrink: 0;
+    background: linear-gradient(135deg, #3b82f6, #1e40af);
+    color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 1rem;
+}
+.paciente-info li { margin-bottom: .35rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.min-w-0 { min-width: 0; }
+.badge { font-weight: 500; }
+</style>
 
 <script>
 function verPaciente(id) {
