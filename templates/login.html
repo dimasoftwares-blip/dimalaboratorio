@@ -4,9 +4,25 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - DimaLaboratorio</title>
+    <!-- PWA -->
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+    <meta name="theme-color" content="#075985">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="DimaLab">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='icon-192.png') }}">
     <script src="{{ url_for('static', filename='vendor/tailwind.js') }}"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}">
     <style>input { font-size: 16px; }</style>
+    <script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function() {
+            navigator.serviceWorker.register("{{ url_for('static', filename='sw.js') }}").catch(function() {});
+        });
+    }
+    </script>
 </head>
 <body class="bg-gray-100 h-screen flex overflow-hidden">
 
@@ -29,7 +45,6 @@
         <div class="max-w-md w-full bg-white p-10 rounded-2xl shadow-xl border border-gray-100">
             <div class="text-center mb-10">
                 <img src="{{ url_for('static', filename=empresa.logo) if empresa and empresa.logo else url_for('static', filename='logo-dima-laboratorio.png') }}" alt="DimaLaboratorio" class="w-56 h-auto mx-auto mb-4">
-                <h2 class="text-3xl font-bold text-gray-800">Acceso al Sistema</h2>
                 <p class="text-gray-500 mt-2">Laboratorio Clínico — DimaLaboratorio</p>
             </div>
 
