@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}Nueva Factura - DimaLaboratorio{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2"><i class="fas fa-file-invoice-dollar me-2"></i>Nueva Factura</h1>
+        <a href="{{ url_for('facturacion.index') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Volver</a>
+    </div>
+
+    <form method="POST" id="formFactura">
+        <div class="row">
+            <div class="col-lg-5">
+                <div class="card mb-4">
+                    <div class="card-header"><h6 class="card-title mb-0"><i class="fas fa-user me-2"></i>Cliente</h6></div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Paciente <span class="text-danger">*</span></label>
+                            <input type="text" id="filtroPaciente" class="form-control form-control-sm mb-1" placeholder="Filtrar...">
+                            <select class="form-select" name="paciente_id" id="selectPaciente" size="8" required>
+                                {% for p in pacientes %}
+                                <option value="{{ p.id }}" data-info="{{ p.cedula }}|{{ p.nombre_completo }}|{{ p.telefono }}">{{ p.cedula }} — {{ p.nombre_completo }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-md-6"><label class="form-label fw-semibold">RIF Cliente</label>
+                                <input type="text" class="form-control" name="rif_cliente" id="rifCliente" placeholder="J-00000000-0"></div>
+                            <div class="col-md-6"><label class="form-label fw-semibold">Razón Social</label>
+                                <input type="text" class="form-control" name="razon_social_cliente" id="razonCliente"></div>
+                        </div>
+                        <div class="mt-2"><label class="form-label fw-semibold">Teléfono</label>
+                            <input type="text" class="form-control" name="telefono_cliente" id="telCliente"></div>
+                        <div class="mt-2"><label class="form-label fw-semibold">Dirección Fiscal</label>
+                            <input type="text" class="form-control" name="direccion_cliente"></div>
+                        <div class="mt-2"><label class="form-label fw-semibold">N° de Control (opcional)</label>
+                            <input type="text" class="form-control" name="numero_control"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><h6 class="card-title mb-0"><i class="fas fa-percent me-2"></i>Descuento e Impuestos</h6></div>
+                    <div class="card-body">
+                        <div class="row g-2">
+                            <div class="col-md-6"><label class="form-label fw-semibold">Descuento %</label>
+                                <input type="number" step="0.01" class="form-control" name="descuento_pct" value="0"></div>
+                            <div class="col-md-6"><label class="form-label fw-semibold">IVA %</label>
+                                <input type="text" class="form-control" value="{{ '0 (Exento salud)' if emp.servicios_exentos_iva else emp.alicuota_iva }}" disabled></div>
+                        </div>
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" name="exonerado" id="exonerado">
+                            <label class="form-check-label" for="exonerado">Exonerado / Exento de IVA</label>
+                        </div>
+                        <input type="text" class="form-control mt-2" name="motivo_exoneracion" placeholder="Motivo de exoneración">
+                        <div class="mt-2"><label class="form-label fw-semibold">Observaciones</label>
+                            <textarea class="form-control" name="observaciones" rows="2"></textarea></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="card mb-4">
+                    <div class="card-header"><h5 class="card-title mb-0"><i class="fas fa-vials me-2"></i>Servicios a Facturar</h5></div>
+                    <div class="card-body" style="max-height: 420px; overflow-y: auto;">
+                        <table class="table table-sm align-middle">
+                            <thead class="table-light"><tr><th></th><th>Examen</th><th style="width:80px">Cant.</th><th style="width:110px">Precio $</th></tr></thead>
+                            <tbody>
+                            {% for e in examenes %}
+                                <tr>
+                                    <td><input class="form-check-input" type="checkbox" name="examen_ids" value="{{ e.id }}" data-precio="{{ e.precio_usd or 0 }}"></td>
+                                    <td>{{ e.nombre }} <small class="text-muted">({{ e.area.nombre if e.area else '' }})</small></td>
+                                    <td><input type="number" class="form-control form-control-sm" name="cant_{{ e.id }}" value="1" min="0" step="1" disabled></td>
+                                    <td><input type="number" class="form-control form-control-sm" name="precio_{{ e.id }}" value="{{ e.precio_usd or 0 }}" step="0.01" disabled></td>
+                                </tr>
+                            {% else %}
+                                <tr><td colspan="4" class="text-center text-muted">No hay exámenes en el catálogo</td></tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="card-footer bg-white text-end">
+                        <strong>Total estimado: <span id="totalEst">$ 0,00</span></strong>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg"><i class="fas fa-save me-2"></i>Emitir Factura</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+// autocompletar datos del paciente
+document.getElementById('selectPaciente').addEventListener('change', function() {
+    const o = this.options[this.selectedIndex];
+    if (!o) return;
+    const [cedula, nombre, tel] = (o.dataset.info || '').split('|');
+    document.getElementById('rifCliente').value = cedula || '';
+    document.getElementById('razonCliente').value = nombre || '';
+    document.getElementById('telCliente').value = tel || '';
+});
+// filtro paciente
+document.getElementById('filtroPaciente').addEventListener('input', function() {
+    const t = this.value.toLowerCase();
+    document.querySelectorAll('#selectPaciente option').forEach(o => {
+        o.style.display = o.textContent.toLowerCase().includes(t) ? '' : 'none';
+    });
+});
+// habilitar cantidad/precio al marcar
+function fmt(n){ return '$ ' + n.toLocaleString('de-DE',{minimumFractionDigits:2, maximumFractionDigits:2}).replace('.',','); }
+function total(){
+    let t = 0;
+    document.querySelectorAll('input[name="examen_ids"]:checked').forEach(cb => {
+        const eid = cb.value;
+        const cant = parseFloat(document.querySelector(`input[name="cant_${eid}"]`).value) || 0;
+        const precio = parseFloat(document.querySelector(`input[name="precio_${eid}"]`).value) || 0;
+        t += cant * precio;
+    });
+    document.getElementById('totalEst').textContent = fmt(t);
+}
+document.querySelectorAll('input[name="examen_ids"]').forEach(cb => {
+    cb.addEventListener('change', function() {
+        const eid = this.value;
+        const cant = document.querySelector(`input[name="cant_${eid}"]`);
+        const precio = document.querySelector(`input[name="precio_${eid}"]`);
+        cant.disabled = precio.disabled = !this.checked;
+        if (this.checked) precio.value = cb.dataset.precio;
+        total();
+    });
+});
+document.querySelectorAll('input[name^="cant_"], input[name^="precio_"]').forEach(i => i.addEventListener('input', total));
+</script>
+{% endblock %}

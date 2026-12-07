@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Editar' if examen else 'Nuevo' }} Examen - DimaLaboratorio{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2"><i class="fas fa-vial me-2"></i>{{ 'Editar' if examen else 'Nuevo' }} Examen / Prueba</h1>
+        <a href="{{ url_for('catalogo.examenes') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Volver</a>
+    </div>
+
+    <div class="row">
+        <!-- Datos del examen -->
+        <div class="col-lg-5">
+            <div class="card mb-4">
+                <div class="card-header"><h5 class="card-title mb-0"><i class="fas fa-info-circle me-2"></i>Datos del Examen</h5></div>
+                <div class="card-body">
+                    <form method="POST" class="row g-3">
+                        <div class="col-md-6"><label class="form-label fw-semibold">Código *</label>
+                            <input type="text" class="form-control" name="codigo" required value="{{ examen.codigo if examen else '' }}" placeholder="Ej. HEM001"></div>
+                        <div class="col-md-6"><label class="form-label fw-semibold">Área *</label>
+                            <select class="form-select" name="area_id" required>
+                                <option value="">— Seleccione —</option>
+                                {% for a in areas %}
+                                <option value="{{ a.id }}" {% if examen and examen.area_id == a.id %}selected{% endif %}>{{ a.nombre }}</option>
+                                {% endfor %}
+                            </select></div>
+                        <div class="col-12"><label class="form-label fw-semibold">Nombre *</label>
+                            <input type="text" class="form-control" name="nombre" required value="{{ examen.nombre if examen else '' }}" placeholder="Ej. Hemoglobina"></div>
+                        <div class="col-md-6"><label class="form-label fw-semibold">Tipo de Muestra</label>
+                            <input type="text" class="form-control" name="tipo_muestra" value="{{ examen.tipo_muestra if examen else '' }}" placeholder="Sangre total, suero, orina..."></div>
+                        <div class="col-md-6"><label class="form-label fw-semibold">Tiempo de Entrega</label>
+                            <input type="text" class="form-control" name="tiempo_entrega" value="{{ examen.tiempo_entrega if examen else '' }}" placeholder="Ej. 24 horas"></div>
+                        <div class="col-12"><label class="form-label fw-semibold">Preparación / Condiciones Preanalíticas</label>
+                            <input type="text" class="form-control" name="preparacion" value="{{ examen.preparacion if examen else '' }}" placeholder="Ej. Ayuno de 8 horas"></div>
+                        <div class="col-md-6"><label class="form-label fw-semibold">Precio USD</label>
+                            <input type="number" step="0.01" class="form-control" name="precio_usd" value="{{ examen.precio_usd if examen else '' }}"></div>
+                        <div class="col-md-6"><label class="form-label fw-semibold">Precio Bs</label>
+                            <input type="number" step="0.01" class="form-control" name="precio_bs" value="{{ examen.precio_bs if examen else '' }}"></div>
+                        <div class="col-12 d-flex gap-4">
+                            <div class="form-check"><input class="form-check-input" type="checkbox" name="es_perfil" id="esPerfil" {% if examen and examen.es_perfil %}checked{% endif %}><label class="form-check-label" for="esPerfil">Es un perfil/paquete</label></div>
+                            <div class="form-check"><input class="form-check-input" type="checkbox" name="activo" id="activo" {% if not examen or examen.activo %}checked{% endif %}><label class="form-check-label" for="activo">Activo</label></div>
+                        </div>
+                        <div class="col-12 mt-2">
+                            <button type="submit" class="btn btn-primary"><i class="fas fa-save me-2"></i>{{ 'Actualizar' if examen else 'Registrar' }}</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Parámetros -->
+        <div class="col-lg-7">
+            {% if examen %}
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0"><i class="fas fa-list-ol me-2"></i>Parámetros / Analitos</h5>
+                    <span class="badge bg-primary">{{ examen.parametros|length }}</span>
+                </div>
+                <div class="card-body">
+                    {% if examen.parametros %}
+                    <table class="table table-sm table-striped align-middle">
+                        <thead class="table-light">
+                            <tr><th>Nombre</th><th>Unidad</th><th>Tipo</th><th>Ref. (min–max)</th><th>Críticos</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                        {% for p in examen.parametros %}
+                            <tr>
+                                <td colspan="6" class="p-0 border-0">
+                                    <form method="POST" action="{{ url_for('catalogo.parametro_editar', id=p.id) }}" class="p-2 border rounded bg-light">
+                                        <div class="row g-2 align-items-end">
+                                            <div class="col-md-3"><label class="form-label small mb-0">Parámetro</label>
+                                                <input type="text" class="form-control form-control-sm" name="nombre" value="{{ p.nombre }}" required></div>
+                                            <div class="col-md-1"><label class="form-label small mb-0">Unidad</label>
+                                                <input type="text" class="form-control form-control-sm" name="unidad" value="{{ p.unidad }}"></div>
+                                            <div class="col-md-2"><label class="form-label small mb-0">Tipo</label>
+                                                <select class="form-select form-select-sm" name="tipo_resultado">
+                                                    <option value="numerico" {% if p.tipo_resultado=='numerico' %}selected{% endif %}>Numérico</option>
+                                                    <option value="texto" {% if p.tipo_resultado=='texto' %}selected{% endif %}>Texto</option>
+                                                    <option value="seleccion" {% if p.tipo_resultado=='seleccion' %}selected{% endif %}>Selección</option>
+                                                </select></div>
+                                            <div class="col-md-1"><label class="form-label small mb-0">Ref min</label>
+                                                <input type="text" class="form-control form-control-sm" name="ref_min" value="{{ p.ref_min if p.ref_min is not none else '' }}"></div>
+                                            <div class="col-md-1"><label class="form-label small mb-0">Ref max</label>
+                                                <input type="text" class="form-control form-control-sm" name="ref_max" value="{{ p.ref_max if p.ref_max is not none else '' }}"></div>
+                                            <div class="col-md-1"><label class="form-label small mb-0">Crít min</label>
+                                                <input type="text" class="form-control form-control-sm" name="critico_min" value="{{ p.critico_min if p.critico_min is not none else '' }}"></div>
+                                            <div class="col-md-1"><label class="form-label small mb-0">Crít max</label>
+                                                <input type="text" class="form-control form-control-sm" name="critico_max" value="{{ p.critico_max if p.critico_max is not none else '' }}"></div>
+                                            <div class="col-md-1"><label class="form-label small mb-0">Orden</label>
+                                                <input type="number" class="form-control form-control-sm" name="orden" value="{{ p.orden }}"></div>
+                                            <div class="col-md-1 text-end">
+                                                <button class="btn btn-sm btn-outline-primary" title="Guardar"><i class="fas fa-save"></i></button>
+                                                <button class="btn btn-sm btn-outline-danger" title="Eliminar" formaction="{{ url_for('catalogo.parametro_eliminar', id=p.id) }}" formmethod="POST" onclick="return confirm('¿Eliminar este parámetro?')"><i class="fas fa-trash"></i></button>
+                                            </div>
+                                        </div>
+                                        <div class="row g-2 mt-1">
+                                            <div class="col-md-4"><label class="form-label small mb-0">Opciones (selección: separadas por coma)</label>
+                                                <input type="text" class="form-control form-control-sm" name="opciones" value="{{ p.opciones }}" placeholder="Positivo, Negativo"></div>
+                                            <div class="col-md-8"><label class="form-label small mb-0">Rangos por edad/sexo (JSON, opcional)</label>
+                                                <input type="text" class="form-control form-control-sm" name="rangos_json" value="{{ p.rangos_json }}"
+                                                       placeholder='[{"sexo":"mujer","edad_min":15,"edad_max":55,"min":0,"max":1.5}]'></div>
+                                        </div>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                    {% else %}
+                    <div class="alert alert-info mb-3"><i class="fas fa-info-circle me-2"></i>Este examen aún no tiene parámetros. Agréguelos abajo.</div>
+                    {% endif %}
+
+                    <hr>
+                    <h6 class="fw-bold">Agregar Parámetro</h6>
+                    <form method="POST" action="{{ url_for('catalogo.parametro_nuevo', id=examen.id) }}" class="row g-2 align-items-end">
+                        <div class="col-md-3"><label class="form-label small mb-0">Nombre *</label>
+                            <input type="text" class="form-control form-control-sm" name="nombre" required placeholder="Ej. Leucocitos"></div>
+                        <div class="col-md-1"><label class="form-label small mb-0">Unidad</label>
+                            <input type="text" class="form-control form-control-sm" name="unidad" placeholder="10³/µL"></div>
+                        <div class="col-md-2"><label class="form-label small mb-0">Tipo</label>
+                            <select class="form-select form-select-sm" name="tipo_resultado">
+                                <option value="numerico">Numérico</option>
+                                <option value="texto">Texto</option>
+                                <option value="seleccion">Selección</option>
+                            </select></div>
+                        <div class="col-md-1"><label class="form-label small mb-0">Ref min</label>
+                            <input type="text" class="form-control form-control-sm" name="ref_min"></div>
+                        <div class="col-md-1"><label class="form-label small mb-0">Ref max</label>
+                            <input type="text" class="form-control form-control-sm" name="ref_max"></div>
+                        <div class="col-md-1"><label class="form-label small mb-0">Crít min</label>
+                            <input type="text" class="form-control form-control-sm" name="critico_min"></div>
+                        <div class="col-md-1"><label class="form-label small mb-0">Crít max</label>
+                            <input type="text" class="form-control form-control-sm" name="critico_max"></div>
+                        <div class="col-md-1"><label class="form-label small mb-0">Orden</label>
+                            <input type="number" class="form-control form-control-sm" name="orden" value="{{ examen.parametros|length + 1 }}"></div>
+                        <div class="col-md-1"><button class="btn btn-sm btn-success w-100"><i class="fas fa-plus"></i></button></div>
+                        <div class="col-md-5"><label class="form-label small mb-0">Opciones (selección: separadas por coma)</label>
+                            <input type="text" class="form-control form-control-sm" name="opciones" placeholder="Positivo, Negativo"></div>
+                        <div class="col-md-5"><label class="form-label small mb-0">Rangos por edad/sexo (JSON, opcional)</label>
+                            <input type="text" class="form-control form-control-sm" name="rangos_json"
+                                   placeholder='[{"sexo":"mujer","edad_min":15,"edad_max":55,"min":0,"max":1.5}]'></div>
+                    </form>
+                    <small class="text-muted d-block mt-2">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Para tipo "Selección" use el campo Opciones (separadas por coma).
+                        Para rangos por edad/sexo use JSON: <code>{"sexo":"mujer","edad_min":15,"edad_max":55,"min":0,"max":1.5}</code>
+                    </small>
+                </div>
+            </div>
+            {% else %}
+            <div class="card"><div class="card-body text-center text-muted py-5">
+                <i class="fas fa-vial fa-3x mb-3 d-block"></i>
+                Guarde primero el examen para poder definir sus parámetros y valores de referencia.
+            </div></div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

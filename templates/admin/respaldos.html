@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Respaldos - DimaLaboratorio{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2"><i class="fas fa-database me-2"></i>Respaldos de Base de Datos</h1>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('admin.respaldo') }}" class="btn btn-primary"><i class="fas fa-download me-2"></i>Descargar Respaldo Ahora</a>
+            <a href="{{ url_for('admin.configuracion') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Volver</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><h5 class="card-title mb-0"><i class="fas fa-list me-2"></i>Respaldos Generados (en instance/)</h5></div>
+        <div class="card-body">
+            <table class="table table-striped">
+                <thead class="table-dark"><tr><th>Archivo</th></tr></thead>
+                <tbody>
+                {% for a in archivos %}
+                    <tr><td><i class="fas fa-file-archive me-2"></i>{{ a }}</td></tr>
+                {% else %}
+                    <tr><td class="text-center text-muted py-4">Aún no hay respaldos. Use el botón para crear uno.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

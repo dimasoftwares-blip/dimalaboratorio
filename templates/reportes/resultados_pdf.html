@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Resultados {{ orden.correlativo }}</title>
+<style>
+    @page { size: letter; margin: 1.5cm; }
+    body { font-family: Helvetica, Arial, sans-serif; font-size: 10pt; color: #1f2937; }
+    .header { width: 100%; border-bottom: 3px solid #0b2f3a; padding-bottom: 10px; margin-bottom: 14px; }
+    .header td { vertical-align: top; }
+    .empresa-nombre { font-size: 18pt; font-weight: bold; color: #0b2f3a; }
+    .empresa-rif { font-size: 9pt; color: #4b5563; }
+    .doc-titulo { text-align: right; }
+    .doc-titulo h2 { font-size: 14pt; margin: 0; color: #0b2f3a; }
+    table.datos { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+    table.datos td { border: 1px solid #d1d5db; padding: 5px 8px; font-size: 9.5pt; }
+    .examen-titulo { background-color: #e2e8f0; font-weight: bold; padding: 6px 8px; font-size: 10pt; margin-top: 12px; }
+    table.res { width: 100%; border-collapse: collapse; }
+    table.res th { background-color: #0b2f3a; color: #fff; font-size: 8.5pt; padding: 5px 6px; text-align: left; }
+    table.res td { border: 1px solid #d1d5db; padding: 4px 6px; font-size: 9.5pt; }
+    .alto { background-color: #fef3c7; font-weight: bold; }
+    .bajo { background-color: #dbeafe; font-weight: bold; }
+    .critico_alto, .critico_bajo { background-color: #fee2e2; font-weight: bold; color: #b91c1c; }
+    .obs { font-size: 8.5pt; color: #4b5563; margin: 2px 0 10px 8px; }
+    .firma { margin-top: 70px; text-align: right; }
+    .firma-box { border-top: 1px solid #111; width: 260px; margin-left: auto; padding-top: 4px; font-size: 9pt; }
+    .pie { margin-top: 20px; font-size: 8pt; color: #6b7280; text-align: center; }
+</style>
+</head>
+<body>
+    <table class="header"><tr>
+        <td style="width:70%">
+            {% if empresa.logo %}<img src="{{ empresa.logo }}" style="max-height:55px;"><br>{% endif %}
+            <span class="empresa-nombre">{{ empresa.nombre_mostrar }}</span><br>
+            <span class="empresa-rif">RIF: {{ empresa.rif }}</span><br>
+            <span style="font-size:9pt; color:#4b5563;">{{ empresa.direccion_fiscal_completa }}</span><br>
+            <span style="font-size:9pt; color:#4b5563;">{{ empresa.telefono }} · {{ empresa.email }}</span>
+        </td>
+        <td class="doc-titulo">
+            <h2>RESULTADOS DE LABORATORIO</h2>
+            <div><strong>Orden:</strong> {{ orden.correlativo }}</div>
+            <div><strong>Fecha:</strong> {{ orden.fecha|fecha('%d/%m/%Y %H:%M') }}</div>
+            <div><strong>Estado:</strong> {{ orden.estado_label }}</div>
+        </td>
+    </tr></table>
+
+    <table class="datos">
+        <tr>
+            <td><strong>Paciente:</strong> {{ orden.paciente.nombre_completo if orden.paciente else '—' }}</td>
+            <td><strong>Cédula:</strong> {{ orden.paciente.cedula if orden.paciente else '—' }}</td>
+            <td><strong>Edad:</strong> {{ orden.paciente.edad if orden.paciente and orden.paciente.edad is not none else '—' }} años</td>
+            <td><strong>Sexo:</strong> {{ orden.paciente.sexo if orden.paciente else '—' }}</td>
+        </tr>
+        <tr>
+            <td colspan="2"><strong>Médico referente:</strong> {{ orden.medico.nombre_completo if orden.medico else 'Particular' }}</td>
+            <td colspan="2"><strong>Indicación:</strong> {{ orden.indicacion or '—' }}</td>
+        </tr>
+    </table>
+
+    {% for sec in secciones %}
+        <div class="examen-titulo">{{ sec.examen.nombre }} <span style="font-weight:normal;">({{ sec.examen.area.nombre if sec.examen.area else '' }}{% if sec.examen.tipo_muestra %} · {{ sec.examen.tipo_muestra }}{% endif %})</span></div>
+        <table class="res">
+            <tr>
+                <th style="width:30%">Parámetro</th>
+                <th style="width:18%">Resultado</th>
+                <th style="width:12%">Unidad</th>
+                <th style="width:22%">Referencia</th>
+                <th style="width:10%">Flag</th>
+            </tr>
+            {% for v in sec.valores %}
+            <tr>
+                <td>{{ v.parametro.nombre if v.parametro else '—' }}</td>
+                <td class="{{ v.alerta or '' }}">{{ v.valor or '—' }}</td>
+                <td>{{ v.parametro.unidad if v.parametro else '' }}</td>
+                <td>{% if v.parametro and (v.parametro.ref_min is not none or v.parametro.ref_max is not none) %}{{ v.parametro.ref_min if v.parametro.ref_min is not none else '−∞' }} – {{ v.parametro.ref_max if v.parametro.ref_max is not none else '+∞' }}{% else %}—{% endif %}</td>
+                <td>{{ v.flag or '' }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% if sec.resultado.observaciones %}<p class="obs"><strong>Observaciones:</strong> {{ sec.resultado.observaciones }}</p>{% endif %}
+    {% else %}
+        <p>Esta orden aún no tiene resultados cargados.</p>
+    {% endfor %}
+
+    {% if orden.observaciones %}<p><strong>Observaciones generales:</strong> {{ orden.observaciones }}</p>{% endif %}
+
+    <div class="firma">
+        {% if empresa.bioanalista_firma %}<img src="{{ empresa.bioanalista_firma }}" style="max-height:60px;"><br>{% endif %}
+        <div class="firma-box">
+            <strong>{{ empresa.bioanalista_nombre or 'Bioanalista Responsable' }}</strong><br>
+            <span style="font-size:8pt;">{{ empresa.bioanalista_colegiacion }}</span><br>
+            <span style="font-size:8pt;">Emitido el {{ orden.fecha|fecha('%d/%m/%Y %H:%M') }}</span>
+        </div>
+    </div>
+    <p class="pie">Documento generado por DimaLaboratorio · {{ empresa.rif }}</p>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Ticket {{ orden.correlativo }} - DimaLaboratorio</title>
+    <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+    <style>
+        body { font-family: Arial, sans-serif; font-size: 13px; }
+        .ticket { max-width: 800px; margin: auto; border: 1px solid #ccc; padding: 20px; }
+        .header { display: flex; justify-content: space-between; border-bottom: 2px solid #0b2f3a; padding-bottom: 10px; margin-bottom: 15px; }
+        .empresa-nombre { font-size: 20px; font-weight: bold; color: #0b2f3a; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; }
+        th { background: #0b2f3a; color: #fff; }
+        .total { font-weight: bold; }
+        @media print { .no-print { display: none; } }
+    </style>
+</head>
+<body>
+<div class="ticket">
+    <div class="header">
+        <div>
+            {% if empresa.logo %}<img src="{{ url_for('static', filename=empresa.logo) }}" style="max-height:60px;"><br>{% endif %}
+            <div class="empresa-nombre">{{ empresa.nombre_mostrar }}</div>
+            <div>RIF: {{ empresa.rif }}</div>
+            <div>{{ empresa.direccion_fiscal_completa }}</div>
+            <div>{{ empresa.telefono }} {{ empresa.email }}</div>
+        </div>
+        <div class="text-end">
+            <h4>ORDEN DE LABORATORIO</h4>
+            <div class="fs-5 fw-bold">{{ orden.correlativo }}</div>
+            <div>Fecha: {{ orden.fecha|fecha('%d/%m/%Y %H:%M') }}</div>
+            <div>Estado: <strong>{{ orden.estado_label }}</strong></div>
+        </div>
+    </div>
+
+    <table class="mb-3">
+        <tr>
+            <td><strong>Paciente:</strong> {{ orden.paciente.nombre_completo if orden.paciente else '—' }}</td>
+            <td><strong>Cédula:</strong> {{ orden.paciente.cedula if orden.paciente else '—' }}</td>
+            <td><strong>Edad/Sexo:</strong> {{ orden.paciente.edad if orden.paciente and orden.paciente.edad is not none else '—' }} / {{ orden.paciente.sexo if orden.paciente else '—' }}</td>
+        </tr>
+        <tr>
+            <td><strong>Médico:</strong> {{ orden.medico.nombre_completo if orden.medico else 'Particular' }}</td>
+            <td><strong>Indicación:</strong> {{ orden.indicacion or '—' }}</td>
+            <td><strong>Prioridad:</strong> {{ 'URGENTE' if orden.prioridad == 'urgente' else 'Rutina' }}</td>
+        </tr>
+    </table>
+
+    <table>
+        <thead><tr><th>#</th><th>Examen / Perfil</th><th>Área</th><th>Muestra</th><th>Preparación</th><th class="text-end">Precio</th></tr></thead>
+        <tbody>
+        {% for item in orden.items %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ item.nombre }}{% if item.tipo == 'perfil' %} <small>(perfil)</small>{% endif %}</td>
+                <td>{{ item.area_nombre or '—' }}</td>
+                <td>{{ item.tipo_muestra or '—' }}</td>
+                <td>{{ item.examen.preparacion if item.examen else (item.perfil.preparacion if item.perfil else '—') }}</td>
+                <td class="text-end">{{ item.precio_usd|ves('USD') }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr class="total"><td colspan="5" class="text-end">TOTAL:</td><td class="text-end">{{ orden.total_usd|ves('USD') }} {% if orden.total_bs %}({{ orden.total_bs|ves('VES') }}){% endif %}</td></tr>
+        </tfoot>
+    </table>
+
+    <div class="mt-4 row">
+        <div class="col-6"><br><br><div style="border-top:1px solid #000; width:80%;">Recepción</div></div>
+        <div class="col-6"><br><br><div style="border-top:1px solid #000; width:80%; margin-left:auto;">Paciente</div></div>
+    </div>
+
+    {% if orden.observaciones %}<p class="mt-3"><strong>Observaciones:</strong> {{ orden.observaciones }}</p>{% endif %}
+</div>
+<div class="no-print text-center mt-3">
+    <button class="btn btn-primary" onclick="window.print()"><i class="fas fa-print"></i> Imprimir</button>
+    <a href="{{ url_for('reportes.ticket_pdf', orden_id=orden.id) }}" class="btn btn-outline-danger"><i class="fas fa-file-pdf"></i> PDF</a>
+    <a href="{{ url_for('ordenes.detalle', id=orden.id) }}" class="btn btn-outline-secondary">Volver</a>
+</div>
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}"></script>
+</body>
+</html>

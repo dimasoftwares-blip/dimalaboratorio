@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Editar' if usuario else 'Nuevo' }} Usuario - DimaLaboratorio{% endblock %}
+
+{% block content %}
+<div class="container-fluid" style="max-width: 700px;">
+    <div class="d-flex justify-content-between align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2"><i class="fas fa-user-cog me-2"></i>{{ 'Editar' if usuario else 'Nuevo' }} Usuario</h1>
+        <a href="{{ url_for('admin.usuarios') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Volver</a>
+    </div>
+    <div class="card">
+        <div class="card-body">
+            <form method="POST" class="row g-3">
+                <div class="col-md-6"><label class="form-label fw-semibold">Usuario *</label>
+                    <input type="text" class="form-control" name="username" required value="{{ usuario.username if usuario else '' }}" {% if usuario %}readonly{% endif %}></div>
+                <div class="col-md-6"><label class="form-label fw-semibold">Nombre completo</label>
+                    <input type="text" class="form-control" name="nombre_completo" value="{{ usuario.nombre_completo if usuario else '' }}"></div>
+                <div class="col-12"><label class="form-label fw-semibold">Email *</label>
+                    <input type="email" class="form-control" name="email" required value="{{ usuario.email if usuario else '' }}"></div>
+                <div class="col-md-6"><label class="form-label fw-semibold">Contraseña {{ '(dejar vacío para no cambiar)' if usuario else '*' }}</label>
+                    <input type="password" class="form-control" name="password" {{ 'required' if not usuario else '' }}></div>
+                <div class="col-md-6"><label class="form-label fw-semibold">Rol</label>
+                    <select class="form-select" name="rol">
+                        {% for val, label in [('administrador','Administrador'),('bioanalista','Bioanalista'),('recepcion','Recepción / Caja')] %}
+                        <option value="{{ val }}" {% if usuario and usuario.rol == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select></div>
+                {% if usuario %}
+                <div class="col-12"><div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="activo" id="activo" {% if usuario.activo %}checked{% endif %}>
+                    <label class="form-check-label" for="activo">Activo</label>
+                </div></div>
+                {% endif %}
+                <div class="col-12 mt-2">
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-2"></i>{{ 'Actualizar' if usuario else 'Crear' }}</button>
+                    <a href="{{ url_for('admin.usuarios') }}" class="btn btn-outline-secondary">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

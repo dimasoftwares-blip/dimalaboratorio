@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}Factura {{ factura.correlativo }} - DimaLaboratorio{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between flex-wrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2"><i class="fas fa-file-invoice-dollar me-2"></i>Factura {{ factura.correlativo }}</h1>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('facturacion.index') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Volver</a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between">
+                    <h5 class="card-title mb-0">Detalle de la Factura</h5>
+                    <div>
+                        <span class="badge bg-{{ {'pagada':'success','pendiente':'warning text-dark','credito':'info','anulada':'danger'}.get(factura.estado,'secondary') }} fs-6">{{ factura.estado_pago }}</span>
+                        {% if factura.orden %}<a href="{{ url_for('ordenes.detalle', id=factura.orden.id) }}" class="btn btn-sm btn-outline-primary ms-2">Orden {{ factura.orden.correlativo }}</a>{% endif %}
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>Fecha:</strong> {{ factura.fecha|fecha('%d/%m/%Y %H:%M') }}</p>
+                            <p class="mb-1"><strong>N° Control:</strong> {{ factura.numero_control or '—' }}</p>
+                            <p class="mb-1"><strong>Cliente:</strong> {{ factura.razon_social_cliente or '—' }}</p>
+                            <p class="mb-1"><strong>RIF:</strong> {{ factura.rif_cliente or '—' }}</p>
+                            <p class="mb-1"><strong>Teléfono:</strong> {{ factura.telefono_cliente or '—' }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>Emitida por:</strong> {{ factura.usuario.nombre_completo if factura.usuario else '—' }}</p>
+                            {% if factura.exonerado %}<p class="mb-1"><span class="badge bg-info">EXONERADO</span> {{ factura.motivo_exoneracion }}</p>{% endif %}
+                            {% if factura.observaciones %}<p class="mb-1"><strong>Obs:</strong> {{ factura.observaciones }}</p>{% endif %}
+                            <a href="{{ url_for('facturacion.editar', id=factura.id) }}" class="btn btn-sm btn-outline-warning"><i class="fas fa-edit me-1"></i>Editar datos fiscales</a>
+                            {% if factura.estado != 'anulada' and current_user.rol == 'administrador' %}
+                            <form method="POST" action="{{ url_for('facturacion.anular', id=factura.id) }}" class="d-inline" onsubmit="return confirm('¿Anular esta factura?');">
+                                <button class="btn btn-sm btn-outline-danger"><i class="fas fa-ban me-1"></i>Anular</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <table class="table table-striped">
+                        <thead class="table-dark">
+                            <tr><th>Descripción</th><th class="text-center">Cant.</th><th class="text-end">P. Unit.</th><th class="text-end">Subtotal</th></tr>
+                        </thead>
+                        <tbody>
+                        {% for it in factura.items %}
+                            <tr>
+                                <td>{{ it.descripcion }}</td>
+                                <td class="text-center">{{ it.cantidad|round(0)|int if it.cantidad == it.cantidad|round(0)|int else it.cantidad }}</td>
+                                <td class="text-end">{{ it.precio_unit_usd|ves('USD') }}</td>
+                                <td class="text-end">{{ it.subtotal_usd|ves('USD') }}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr><td colspan="3" class="text-end">Subtotal:</td><td class="text-end">{{ factura.subtotal_usd|ves('USD') }}</td></tr>
+                            {% if factura.descuento_usd %}<tr><td colspan="3" class="text-end">Descuento ({{ factura.descuento_pct }}%):</td><td class="text-end">-{{ factura.descuento_usd|ves('USD') }}</td></tr>{% endif %}
+                            {% if factura.iva_usd %}<tr><td colspan="3" class="text-end">IVA ({{ factura.iva_pct }}%):</td><td class="text-end">{{ factura.iva_usd|ves('USD') }}</td></tr>{% endif %}
+                            <tr class="fw-bold fs-5"><td colspan="3" class="text-end">TOTAL:</td><td class="text-end">{{ factura.total_usd|ves('USD') }}{% if factura.total_bs %} <small class="text-muted">({{ factura.total_bs|ves('VES') }})</small>{% endif %}</td></tr>
+                            <tr><td colspan="3" class="text-end">Saldo pendiente:</td><td class="text-end {{ 'text-danger fw-bold' if factura.saldo_usd > 0 }}">{{ factura.saldo_usd|ves('USD') }}</td></tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Pagos -->
+            <div class="card">
+                <div class="card-header"><h5 class="card-title mb-0"><i class="fas fa-money-bill-wave me-2"></i>Pagos / Abonos</h5></div>
+                <div class="card-body p-0">
+                    <table class="table mb-0">
+                        <thead class="table-light"><tr><th>Fecha</th><th>Método</th><th>Referencia</th><th>Banco</th><th class="text-end">Monto</th><th>Usuario</th><th></th></tr></thead>
+                        <tbody>
+                        {% for p in factura.pagos %}
+                            <tr class="{{ 'table-secondary' if p.estado == 'anulado' }}">
+                                <td>{{ p.fecha|fecha('%d/%m/%Y %H:%M') }}</td>
+                                <td>{{ p.metodo }} <small class="text-muted">({{ p.moneda }})</small></td>
+                                <td>{{ p.referencia or '—' }}</td>
+                                <td>{{ p.banco_emisor or '—' }}</td>
+                                <td class="text-end">{{ p.monto_usd|ves('USD') }}{% if p.monto_bs %}<br><small class="text-muted">{{ p.monto_bs|ves('VES') }}</small>{% endif %}</td>
+                                <td>{{ p.usuario.nombre_completo if p.usuario else '—' }}</td>
+                                <td>{% if p.estado == 'anulado' %}<span class="badge bg-secondary">Anulado</span>{% endif %}</td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="7" class="text-center text-muted py-3">Sin pagos registrados</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Registrar pago -->
+        <div class="col-lg-4">
+            {% if factura.estado != 'anulada' and factura.saldo_usd > 0.005 %}
+            <div class="card">
+                <div class="card-header bg-success text-white"><h5 class="card-title mb-0"><i class="fas fa-plus me-2"></i>Registrar Pago</h5></div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('facturacion.pagar', id=factura.id) }}">
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold">Método de Pago</label>
+                            <select class="form-select" name="metodo" id="metodoPago">
+                                {% for m in metodos_pago %}<option value="{{ m }}">{{ m }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label fw-semibold">Moneda</label>
+                            <select class="form-select" name="moneda" id="monedaPago">
+                                <option value="USD">USD ($)</option>
+                                <option value="VES">Bolívares (Bs)</option>
+                            </select>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6"><label class="form-label fw-semibold">Monto USD</label>
+                                <input type="number" step="0.01" class="form-control" name="monto_usd" id="montoUsd" value="{{ '%.2f'|format(factura.saldo_usd) }}"></div>
+                            <div class="col-6"><label class="form-label fw-semibold">Monto Bs</label>
+                                <input type="number" step="0.01" class="form-control" name="monto_bs" id="montoBs" value="{{ '%.2f'|format(factura.saldo_usd * (empresa.tasa_usd_bs or 0)) if empresa.tasa_usd_bs else '' }}"></div>
+                        </div>
+                        <div class="mb-2"><label class="form-label fw-semibold">N° Referencia</label>
+                            <input type="text" class="form-control" name="referencia" placeholder="Ref. bancaria / pago móvil"></div>
+                        <div class="mb-2"><label class="form-label fw-semibold">Banco Emisor</label>
+                            <input type="text" class="form-control" name="banco_emisor" placeholder="Ej. Banesco, Mercantil..."></div>
+                        <div class="mb-2"><label class="form-label fw-semibold">Teléfono Pago Móvil</label>
+                            <input type="text" class="form-control" name="telefono_pago_movil" placeholder="0414-..."></div>
+                        <div class="mb-3"><label class="form-label fw-semibold">Observaciones</label>
+                            <input type="text" class="form-control" name="observaciones"></div>
+                        <button type="submit" class="btn btn-success w-100"><i class="fas fa-check me-2"></i>Confirmar Pago</button>
+                    </form>
+                </div>
+            </div>
+            {% else %}
+            <div class="card">
+                <div class="card-body text-center py-4">
+                    {% if factura.estado == 'anulada' %}
+                        <i class="fas fa-ban fa-3x text-danger mb-2"></i><p>Factura anulada.</p>
+                    {% else %}
+                        <i class="fas fa-check-circle fa-3x text-success mb-2"></i><p>Factura pagada en su totalidad.</p>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="card mt-4">
+                <div class="card-header"><h6 class="card-title mb-0"><i class="fas fa-info-circle me-2"></i>Resumen</h6></div>
+                <div class="card-body">
+                    <table class="table table-sm mb-0">
+                        <tr><td>Total USD</td><td class="text-end fw-bold">{{ factura.total_usd|ves('USD') }}</td></tr>
+                        <tr><td>Total Bs</td><td class="text-end">{{ factura.total_bs|ves('VES') }}</td></tr>
+                        <tr><td>Pagado</td><td class="text-end text-success">{{ factura.total_pagado_usd|ves('USD') }}</td></tr>
+                        <tr class="{{ 'table-danger' if factura.saldo_usd > 0 }}"><td>Saldo</td><td class="text-end fw-bold">{{ factura.saldo_usd|ves('USD') }}</td></tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

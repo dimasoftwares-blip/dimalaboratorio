@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Resultados {{ orden.correlativo }} - DimaLaboratorio</title>
+    <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+    <style>
+        body { font-family: Arial, sans-serif; font-size: 13px; background: #f1f5f9; }
+        .reporte { max-width: 900px; margin: 20px auto; background: #fff; border: 1px solid #ccc; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+        .header { display: flex; justify-content: space-between; border-bottom: 3px solid #0b2f3a; padding-bottom: 12px; margin-bottom: 16px; }
+        .empresa-nombre { font-size: 22px; font-weight: bold; color: #0b2f3a; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
+        th, td { border: 1px solid #d1d5db; padding: 6px 8px; text-align: left; }
+        thead th { background: #0b2f3a; color: #fff; font-size: 12px; }
+        .examen-titulo { background: #e2e8f0; font-weight: bold; padding: 8px; }
+        .alto { background: #fef3c7; font-weight: bold; }
+        .bajo { background: #dbeafe; font-weight: bold; }
+        .critico_alto, .critico_bajo { background: #fee2e2; font-weight: bold; color: #b91c1c; }
+        .firma { margin-top: 60px; text-align: right; }
+        .firma img { max-height: 70px; }
+        .no-print { text-align: center; margin: 20px 0; }
+        @media print { .no-print { display: none; } body { background: #fff; } .reporte { box-shadow: none; border: none; margin: 0; max-width: none; } }
+    </style>
+</head>
+<body>
+<div class="reporte">
+    <div class="header">
+        <div>
+            {% if empresa.logo %}<img src="{{ url_for('static', filename=empresa.logo) }}" style="max-height:70px;"><br>{% endif %}
+            <div class="empresa-nombre">{{ empresa.nombre_mostrar }}</div>
+            <div>RIF: {{ empresa.rif }}</div>
+            <div>{{ empresa.direccion_fiscal_completa }}</div>
+            <div>{{ empresa.telefono }} · {{ empresa.email }}</div>
+        </div>
+        <div class="text-end">
+            <h3 class="mb-1">RESULTADOS DE LABORATORIO</h3>
+            <div><strong>Orden:</strong> {{ orden.correlativo }}</div>
+            <div><strong>Fecha:</strong> {{ orden.fecha|fecha('%d/%m/%Y %H:%M') }}</div>
+            <div><strong>Estado:</strong> {{ orden.estado_label }}</div>
+        </div>
+    </div>
+
+    <table class="mb-3">
+        <tr>
+            <td><strong>Paciente:</strong> {{ orden.paciente.nombre_completo if orden.paciente else '—' }}</td>
+            <td><strong>Cédula:</strong> {{ orden.paciente.cedula if orden.paciente else '—' }}</td>
+            <td><strong>Edad:</strong> {{ orden.paciente.edad if orden.paciente and orden.paciente.edad is not none else '—' }} años</td>
+            <td><strong>Sexo:</strong> {{ orden.paciente.sexo if orden.paciente else '—' }}</td>
+        </tr>
+        <tr>
+            <td colspan="2"><strong>Médico referente:</strong> {{ orden.medico.nombre_completo if orden.medico else 'Particular' }}</td>
+            <td colspan="2"><strong>Indicación:</strong> {{ orden.indicacion or '—' }}</td>
+        </tr>
+    </table>
+
+    {% for sec in secciones %}
+        <div class="examen-titulo">{{ sec.examen.nombre }} <small>({{ sec.examen.area.nombre if sec.examen.area else '' }}{% if sec.examen.tipo_muestra %} · {{ sec.examen.tipo_muestra }}{% endif %})</small></div>
+        <table>
+            <thead>
+                <tr><th>Parámetro</th><th>Resultado</th><th>Unidad</th><th>Referencia</th><th>Flag</th></tr>
+            </thead>
+            <tbody>
+            {% for v in sec.valores %}
+                <tr>
+                    <td>{{ v.parametro.nombre if v.parametro else '—' }}</td>
+                    <td class="{{ v.alerta or '' }}">{{ v.valor or '—' }}</td>
+                    <td>{{ v.parametro.unidad if v.parametro else '' }}</td>
+                    <td>
+                        {% if v.parametro and (v.parametro.ref_min is not none or v.parametro.ref_max is not none) %}
+                            {{ v.parametro.ref_min if v.parametro.ref_min is not none else '−∞' }} – {{ v.parametro.ref_max if v.parametro.ref_max is not none else '+∞' }}
+                        {% else %}—{% endif %}
+                    </td>
+                    <td>{{ v.flag or '' }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% if sec.resultado.observaciones %}
+        <p class="small"><strong>Observaciones:</strong> {{ sec.resultado.observaciones }}</p>
+        {% endif %}
+    {% else %}
+        <p class="text-muted">Esta orden aún no tiene resultados cargados.</p>
+    {% endfor %}
+
+    {% if orden.observaciones %}<p><strong>Observaciones generales:</strong> {{ orden.observaciones }}</p>{% endif %}
+
+    <div class="firma">
+        {% if empresa.bioanalista_firma %}<img src="{{ url_for('static', filename=empresa.bioanalista_firma) }}" alt="Firma"><br>{% endif %}
+        <div style="border-top:1px solid #000; width:280px; margin-left:auto; padding-top:4px;">
+            <strong>{{ empresa.bioanalista_nombre or 'Bioanalista Responsable' }}</strong><br>
+            <small>{{ empresa.bioanalista_colegiacion }}</small><br>
+            <small>Validado el {{ orden.fecha|fecha('%d/%m/%Y') }}</small>
+        </div>
+    </div>
+</div>
+
+<div class="no-print">
+    <button class="btn btn-primary" onclick="window.print()"><i class="fas fa-print"></i> Imprimir</button>
+    <a href="{{ url_for('reportes.resultados_pdf', orden_id=orden.id) }}" class="btn btn-outline-danger"><i class="fas fa-file-pdf"></i> Descargar PDF</a>
+    <a href="{{ url_for('resultados.orden', orden_id=orden.id) }}" class="btn btn-outline-secondary">Volver</a>
+</div>
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}"></script>
+</body>
+</html>

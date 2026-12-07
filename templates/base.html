@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}DimaLaboratorio{% endblock %}</title>
+    <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
+    <script src="{{ url_for('static', filename='vendor/tailwind.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/clinc-modern.css') }}">
+    <style>
+        .sidebar-link:hover { background-color: rgba(255,255,255,0.1); }
+        .sidebar-link.active { background-color: rgba(255,255,255,0.15); border-left: 3px solid #3b82f6; }
+        .sidebar-link { justify-content: center; }
+        .sidebar-link span,
+        .sidebar-link .fa-chevron-down { display: none; }
+        .submenu {
+            position: fixed;
+            left: 5rem;
+            top: 0;
+            min-width: 230px;
+            max-height: 70vh;
+            overflow-y: auto;
+            background: #0f172a;
+            border: 1px solid rgba(148,163,184,0.25);
+            border-radius: 0.75rem;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+            padding: 0.5rem;
+            display: none;
+            z-index: 70;
+        }
+        .submenu.open { display: block; }
+        .submenu a span { white-space: nowrap; font-size: 0.8rem; }
+        .brand-text { display: none; }
+
+        aside { min-height: 0; }
+        aside nav { min-height: 0; -webkit-overflow-scrolling: touch; }
+        main { min-height: 0; min-width: 0; }
+        main > div, main > header { min-width: 0; }
+
+        @media (max-width: 768px) {
+            .sidebar-link { padding-top: 0.55rem !important; padding-bottom: 0.55rem !important; }
+            aside { width: 4rem; }
+            aside nav { padding: 0.35rem !important; }
+            .submenu { left: 4rem !important; min-width: 210px; }
+            header { padding: 0.7rem 0.9rem !important; flex-wrap: wrap; gap: 0.5rem; }
+            header h2 { font-size: 1.05rem !important; }
+            main > div.px-6 { padding-left: 0.9rem !important; padding-right: 0.9rem !important; padding-top: 0.8rem !important; padding-bottom: 0.8rem !important; }
+            #appSidebar {
+                position: fixed; top: 0; left: 0; bottom: 0; z-index: 80;
+                transform: translateX(-105%); transition: transform 0.25s ease; width: 4rem;
+            }
+            body.sidebar-open #appSidebar { transform: translateX(0); }
+            #sidebarBackdrop {
+                display: block; position: fixed; inset: 0;
+                background: rgba(2, 6, 23, 0.55); z-index: 75;
+                opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+            }
+            body.sidebar-open #sidebarBackdrop { opacity: 1; pointer-events: auto; }
+            #menuToggle { display: inline-flex !important; }
+        }
+        #menuToggle { display: none; }
+        #menuToggle i { font-size: 1.15rem; }
+
+        /* Resaltado de valores fuera de rango */
+        .valor-alto { background: #fef3c7 !important; }
+        .valor-bajo { background: #dbeafe !important; }
+        .valor-critico { background: #fee2e2 !important; font-weight: 700; }
+        .badge-estado { font-size: 0.75rem; }
+    </style>
+</head>
+<body class="bg-gray-100">
+
+<div class="flex h-screen overflow-hidden">
+    <!-- Sidebar -->
+    <aside id="appSidebar" class="w-20 bg-slate-900 text-white flex flex-col shadow-xl">
+        <div class="p-3 border-b border-slate-700">
+            <div class="flex items-center justify-center">
+                {% if empresa and empresa.logo %}
+                    <img src="{{ url_for('static', filename=empresa.logo) }}" alt="{{ empresa.nombre_mostrar }}" class="w-10 h-10 rounded">
+                {% else %}
+                    <img src="{{ url_for('static', filename='logo-dima-laboratorio.png') }}" alt="DimaLaboratorio" class="w-10 h-10">
+                {% endif %}
+                <div class="brand-text">
+                    <h1 class="text-xl font-bold">{{ empresa.nombre_mostrar if empresa else 'DimaLaboratorio' }}</h1>
+                    <p class="text-xs text-slate-400">Laboratorio Clínico</p>
+                </div>
+            </div>
+        </div>
+
+        <nav class="flex-1 overflow-y-auto p-2">
+            <ul class="space-y-1">
+                <li>
+                    <a href="{{ url_for('index') }}" class="sidebar-link flex items-center gap-3 px-4 py-3 rounded-lg text-slate-300 hover:text-white transition-colors">
+                        <i class="fas fa-home w-5"></i>
+                        <span>Dashboard General / Ejecutivo</span>
+                    </a>
+                </li>
+
+                <!-- Pacientes -->
+                <li>
+                    <a href="#" onclick="toggleSubmenu('pacientes')" class="sidebar-link flex items-center justify-between px-4 py-3 rounded-lg text-slate-300 hover:text-white transition-colors">
+                        <div class="flex items-center gap-3">
+                            <i class="fas fa-user-injured w-5"></i>
+                            <span>Pacientes</span>
+                        </div>
+                        <i class="fas fa-chevron-down text-xs" id="pacientes-icon"></i>
+                    </a>
+                    <ul id="pacientes" class="submenu space-y-1">
+                        <li><a href="{{ url_for('pacientes.index') }}" class="flex items-center gap-3 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"><i class="fas fa-users w-5"></i><span>Gestión de Pacientes</span></a></li>
+                        <li><a href="{{ url_for('pacientes.nuevo') }}" class="flex items-center gap-3 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"><i class="fas fa-user-plus w-5"></i><span>Nuevo Paciente</span></a></li>
+                    </ul>
+                </li>
+
+                <!-- Catálogo -->
+                <li>
+                    <a href="#" onclick="toggleSubmenu('catalogo')" class="sidebar-link flex items-center justify-between px-4 py-3 rounded-lg text-slate-300 hover:text-white transition-colors">
+                        <div class="flex items-center gap-3">
+                            <i class="fas fa-flask w-5"></i>
+                            <span>Catálogo del Laboratorio</span>
+                        </div>
+                        <i class="fas fa-chevron-down text-xs" id="catalogo-icon"></i>
+                    </a>
+                    <ul id="catalogo" class="submenu space-y-1">
+                        <li><a href="{{ url_for('catalogo.medicos') }}" class="flex items-center gap-3 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"><i class="fas fa-user-md w-5"></i><span>Médicos Referentes</span></a></li>
+                        <li><a href="{{ url_for('catalogo.areas') }}" class="flex items-center gap-3 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"><i class="fas fa-layer-group w-5"></i><span>Áreas de Laboratorio</span></a></li>
+                        <li><a href="{{ url_for('catalogo.examenes') }}" class="flex items-center gap-3 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"><i class="fas fa-vials w-5"></i><span>Exámenes y Parámetros</span></a></li>
+                        <li><a href="{{ url_for('catalogo.perfiles') }}" class="flex items-center gap-3 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"><i class="fas fa-box-open w-5"></i><span>Perfiles / Paquetes</span></a></li>
+                    </ul>
+                </li>
+
+                <!-- Órdenes y Resultados -->
+                <li>
+                    <a href="#" onclick="toggleSubmenu('ordenes')" class="sidebar-link flex items-center justify-between px-4 py-3 rounded-lg text-slate-300 hover:text-white transition-colors">
+                        <div class="flex items-center gap-3">
+                            <i class="fas fa-clipboard-list w-5"></i>
+                            <span>Órdenes y Resultados</span>
+                        </div>
+                        <i class="fas fa-chevron-down text-xs" id="ordenes-icon"></i>
+                    </a>
+                    <ul id="ordenes" class="submenu space-y-1">
+                        <li><a href="{{ url_for('ordenes.index') }}" class="flex items-center gap-3 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"><i class="fas fa-list w-5"></i><span>Órdenes de Laboratorio</span></a></li>
+                        <li><a href="{{ url_for('ordenes.nueva') }}" class="flex items-center gap-3 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"><i class="fas fa-plus-circle w-5"></i><span>Nueva Orden</span></a></li>
+                        <li><a href="{{ url_for('resultados.index') }}" class="flex items-center gap-3 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"><i class="fas fa-microscope w-5"></i><span>Captura de Resultados</span></a></li>
+                    </ul>
+                </li>
+
+                <!-- Facturación -->
+                <li>
+                    <a href="#" onclick="toggleSubmenu('facturacion')" class="sidebar-link flex items-center justify-between px-4 py-3 rounded-lg text-slate-300 hover:text-white transition-colors">
+                        <div class="flex items-center gap-3">
+                            <i class="fas fa-file-invoice-dollar w-5"></i>
+                            <span>Facturación y Cobranzas</span>
+                        </div>
+                        <i class="fas fa-chevron-down text-xs" id="facturacion-icon"></i>
+                    </a>
+                    <ul id="facturacion" class="submenu space-y-1">
+                        <li><a href="{{ url_for('facturacion.index') }}" class="flex items-center gap-3 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"><i class="fas fa-file-invoice-dollar w-5"></i><span>Facturas</span></a></li>
+                        <li><a href="{{ url_for('facturacion.nueva') }}" class="flex items-center gap-3 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"><i class="fas fa-plus w-5"></i><span>Nueva Factura</span></a></li>
+                        <li><a href="{{ url_for('facturacion.cobrar') }}" class="flex items-center gap-3 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"><i class="fas fa-hand-holding-usd w-5"></i><span>Cuentas por Cobrar</span></a></li>
+                    </ul>
+                </li>
+
+                <!-- Administración -->
+                {% if current_user.is_authenticated and current_user.rol == 'administrador' %}
+                <li>
+                    <a href="#" onclick="toggleSubmenu('administracion')" class="sidebar-link flex items-center justify-between px-4 py-3 rounded-lg text-slate-300 hover:text-white transition-colors">
+                        <div class="flex items-center gap-3">
+                            <i class="fas fa-briefcase w-5"></i>
+                            <span>Administración</span>
+                        </div>
+                        <i class="fas fa-chevron-down text-xs" id="administracion-icon"></i>
+                    </a>
+                    <ul id="administracion" class="submenu space-y-1">
+                        <li><a href="{{ url_for('admin.configuracion') }}" class="flex items-center gap-3 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"><i class="fas fa-building w-5"></i><span>Configuración de Empresa</span></a></li>
+                        <li><a href="{{ url_for('admin.usuarios') }}" class="flex items-center gap-3 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"><i class="fas fa-user-cog w-5"></i><span>Usuarios y Roles</span></a></li>
+                        <li><a href="{{ url_for('admin.auditoria') }}" class="flex items-center gap-3 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"><i class="fas fa-clipboard-list w-5"></i><span>Auditoría</span></a></li>
+                        <li><a href="{{ url_for('admin.respaldos_lista') }}" class="flex items-center gap-3 px-4 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"><i class="fas fa-database w-5"></i><span>Respaldos de Base de Datos</span></a></li>
+                    </ul>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </aside>
+
+    <div id="sidebarBackdrop"></div>
+
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto bg-gray-100">
+        <header class="bg-white shadow-sm px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <button id="menuToggle" type="button" class="items-center justify-center w-10 h-10 rounded-lg text-slate-700 hover:bg-gray-100 transition-colors" aria-label="Abrir menú">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <h2 class="text-xl font-semibold text-gray-800">DimaLaboratorio</h2>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="relative">
+                    <button id="userDropdown" class="flex items-center gap-2 px-4 py-2 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors">
+                        <i class="fas fa-user text-gray-600"></i>
+                        <span class="text-gray-700">{{ current_user.username if current_user.is_authenticated else 'Usuario' }}</span>
+                        <span class="badge bg-primary badge-estado">{{ current_user.rol if current_user.is_authenticated else '' }}</span>
+                        <i class="fas fa-chevron-down text-xs text-gray-500"></i>
+                    </button>
+                    <div id="userMenu" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
+                        <a href="{{ url_for('auth.logout') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-t-lg">
+                            <i class="fas fa-sign-out-alt mr-2"></i>Cerrar Sesión
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="px-6 py-4">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'danger' if category == 'danger' else category }} alert-dismissible fade show">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div class="px-6 py-4">
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+</div>
+
+<script>
+(function() {
+    var toggle = document.getElementById('menuToggle');
+    var backdrop = document.getElementById('sidebarBackdrop');
+    function cerrar() { document.body.classList.remove('sidebar-open'); }
+    if (toggle) toggle.addEventListener('click', function() { document.body.classList.toggle('sidebar-open'); });
+    if (backdrop) backdrop.addEventListener('click', cerrar);
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') cerrar(); });
+    document.querySelectorAll('#appSidebar a[href]:not([href="#"])').forEach(function(a) {
+        a.addEventListener('click', cerrar);
+    });
+})();
+
+let submenuAbierto = null;
+function cerrarSubmenu() {
+    if (submenuAbierto) { submenuAbierto.classList.remove('open'); submenuAbierto.style.top=''; submenuAbierto = null; }
+}
+function toggleSubmenu(id) {
+    const submenu = document.getElementById(id);
+    const icon = document.getElementById(id + '-icon');
+    if (!submenu) return;
+    if (submenu === submenuAbierto) { cerrarSubmenu(); return; }
+    cerrarSubmenu();
+    const link = icon ? icon.closest('a') : submenu.previousElementSibling;
+    const rect = (link || submenu).getBoundingClientRect();
+    submenu.style.top = Math.max(8, rect.top) + 'px';
+    submenu.classList.add('open');
+    submenuAbierto = submenu;
+}
+document.addEventListener('click', function(e) {
+    if (!submenuAbierto) return;
+    if (submenuAbierto.contains(e.target)) return;
+    const padre = e.target.closest('a[onclick*="toggleSubmenu"]');
+    if (padre) return;
+    cerrarSubmenu();
+});
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') cerrarSubmenu(); });
+document.querySelectorAll('.sidebar-link').forEach(function(link) {
+    const texto = link.querySelector('span');
+    if (texto && texto.textContent.trim()) link.title = texto.textContent.trim();
+});
+document.getElementById('userDropdown').addEventListener('click', function() {
+    document.getElementById('userMenu').classList.toggle('hidden');
+});
+document.querySelectorAll('table').forEach(function(table) {
+    if (table.closest('.table-responsive') || table.closest('.tabla-scroll')) return;
+    var wrap = document.createElement('div');
+    wrap.className = 'table-responsive';
+    table.parentNode.insertBefore(wrap, table);
+    wrap.appendChild(table);
+});
+</script>
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

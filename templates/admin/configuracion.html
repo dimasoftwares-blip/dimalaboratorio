@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+{% block title %}Configuración de Empresa - DimaLaboratorio{% endblock %}
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2"><i class="fas fa-building me-2"></i>Configuración de Empresa</h1>
+    </div>
+
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="fas fa-sliders-h me-2"></i> Parámetros del Laboratorio</h5>
+        </div>
+        <div class="card-body">
+            <ul class="nav nav-tabs mb-4" role="tablist">
+                <li class="nav-item"><button class="nav-link {{ 'active' if tab == 'empresa' }}" data-bs-toggle="tab" data-bs-target="#tabEmpresa" type="button"><i class="fas fa-building me-1"></i>Datos Fiscales</button></li>
+                <li class="nav-item"><button class="nav-link {{ 'active' if tab == 'bioanalista' }}" data-bs-toggle="tab" data-bs-target="#tabBioanalista" type="button"><i class="fas fa-user-md me-1"></i>Bioanalista Responsable</button></li>
+                <li class="nav-item"><button class="nav-link {{ 'active' if tab == 'moneda' }}" data-bs-toggle="tab" data-bs-target="#tabMoneda" type="button"><i class="fas fa-dollar-sign me-1"></i>Moneda e Impuestos</button></li>
+                <li class="nav-item"><button class="nav-link {{ 'active' if tab == 'correlativos' }}" data-bs-toggle="tab" data-bs-target="#tabCorrelativos" type="button"><i class="fas fa-hashtag me-1"></i>Correlativos</button></li>
+                <li class="nav-item"><button class="nav-link {{ 'active' if tab == 'motor' }}" data-bs-toggle="tab" data-bs-target="#tabMotor" type="button"><i class="fas fa-database me-1"></i>Motor de Base de Datos</button></li>
+            </ul>
+
+            <div class="tab-content">
+                <!-- DATOS FISCALES -->
+                <div class="tab-pane fade {{ 'show active' if tab == 'empresa' }}" id="tabEmpresa">
+                    <form method="POST" enctype="multipart/form-data">
+                        <input type="hidden" name="accion" value="empresa">
+                        <div class="row g-3">
+                            <div class="col-md-6"><label class="form-label fw-semibold">Razón Social</label>
+                                <input type="text" class="form-control" name="razon_social" value="{{ emp.razon_social }}"></div>
+                            <div class="col-md-6"><label class="form-label fw-semibold">Nombre Comercial</label>
+                                <input type="text" class="form-control" name="nombre_comercial" value="{{ emp.nombre_comercial }}"></div>
+                            <div class="col-md-4"><label class="form-label fw-semibold">RIF <small class="text-muted">(J-/V-/G-XXXXXXXX-X)</small></label>
+                                <input type="text" class="form-control" name="rif" value="{{ emp.rif }}" placeholder="J-12345678-9"></div>
+                            <div class="col-md-8"><label class="form-label fw-semibold">Dirección Fiscal</label>
+                                <input type="text" class="form-control" name="direccion" value="{{ emp.direccion }}" placeholder="Calle, avenida, edificio..."></div>
+                            <div class="col-md-4"><label class="form-label fw-semibold">Estado</label>
+                                <input type="text" class="form-control" name="estado" value="{{ emp.estado }}"></div>
+                            <div class="col-md-4"><label class="form-label fw-semibold">Municipio / Ciudad</label>
+                                <input type="text" class="form-control" name="municipio" value="{{ emp.municipio }}"></div>
+                            <div class="col-md-4"><label class="form-label fw-semibold">Parroquia / Sector</label>
+                                <input type="text" class="form-control" name="parroquia" value="{{ emp.parroquia }}"></div>
+                            <div class="col-md-4"><label class="form-label fw-semibold">Teléfono</label>
+                                <input type="text" class="form-control" name="telefono" value="{{ emp.telefono }}"></div>
+                            <div class="col-md-4"><label class="form-label fw-semibold">Teléfono Secundario</label>
+                                <input type="text" class="form-control" name="telefono_secundario" value="{{ emp.telefono_secundario }}"></div>
+                            <div class="col-md-4"><label class="form-label fw-semibold">Correo Electrónico</label>
+                                <input type="email" class="form-control" name="email" value="{{ emp.email }}"></div>
+                            <div class="col-md-6"><label class="form-label fw-semibold">Sitio Web</label>
+                                <input type="text" class="form-control" name="sitio_web" value="{{ emp.sitio_web }}"></div>
+                            <div class="col-md-6"><label class="form-label fw-semibold">Logo de la Empresa</label>
+                                <input class="form-control" type="file" name="logo" accept="image/*">
+                                {% if emp.logo %}
+                                <div class="mt-2"><img src="{{ url_for('static', filename=emp.logo) }}" alt="Logo" style="max-height:80px; border:1px solid #ddd; padding:4px; border-radius:6px;"></div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary mt-3"><i class="fas fa-save me-2"></i>Guardar Datos Fiscales</button>
+                    </form>
+                </div>
+
+                <!-- BIOANALISTA -->
+                <div class="tab-pane fade {{ 'show active' if tab == 'bioanalista' }}" id="tabBioanalista">
+                    <form method="POST" enctype="multipart/form-data">
+                        <input type="hidden" name="accion" value="bioanalista">
+                        <div class="row g-3">
+                            <div class="col-md-8"><label class="form-label fw-semibold">Nombre completo del Bioanalista / Director Técnico</label>
+                                <input type="text" class="form-control" name="bioanalista_nombre" value="{{ emp.bioanalista_nombre }}"></div>
+                            <div class="col-md-4"><label class="form-label fw-semibold">N° Colegiación / MPPS / Colegio de Bioanalistas</label>
+                                <input type="text" class="form-control" name="bioanalista_colegiacion" value="{{ emp.bioanalista_colegiacion }}"></div>
+                            <div class="col-12"><label class="form-label fw-semibold">Firma / Sello (imagen para reportes)</label>
+                                <input class="form-control" type="file" name="firma" accept="image/*">
+                                {% if emp.bioanalista_firma %}
+                                <div class="mt-2"><img src="{{ url_for('static', filename=emp.bioanalista_firma) }}" alt="Firma" style="max-height:60px;"></div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary mt-3"><i class="fas fa-save me-2"></i>Guardar Bioanalista</button>
+                    </form>
+                </div>
+
+                <!-- MONEDA E IMPUESTOS -->
+                <div class="tab-pane fade {{ 'show active' if tab == 'moneda' }}" id="tabMoneda">
+                    <form method="POST">
+                        <input type="hidden" name="accion" value="moneda">
+                        <div class="row g-3">
+                            <div class="col-md-4"><label class="form-label fw-semibold">Moneda base</label>
+                                <select class="form-select" name="moneda_base">
+                                    <option value="USD" {% if emp.moneda_base == 'USD' %}selected{% endif %}>USD ($)</option>
+                                    <option value="VES" {% if emp.moneda_base == 'VES' %}selected{% endif %}>Bolívares (Bs)</option>
+                                </select></div>
+                            <div class="col-md-4"><label class="form-label fw-semibold">Tasa USD → Bs</label>
+                                <input type="number" step="0.0001" class="form-control" name="tasa_usd_bs" value="{{ emp.tasa_usd_bs }}" placeholder="Ej. 36.50"></div>
+                            <div class="col-md-4"><label class="form-label fw-semibold">Separador de miles</label>
+                                <select class="form-select" name="formato_miles">
+                                    <option value="." {% if emp.formato_miles == '.' %}selected{% endif %}>Punto (1.234,56)</option>
+                                    <option value="," {% if emp.formato_miles == ',' %}selected{% endif %}>Coma (1,234.56)</option>
+                                </select></div>
+                            <div class="col-md-4"><label class="form-label fw-semibold">Alícuota IVA (%)</label>
+                                <input type="number" step="0.01" class="form-control" name="alicuota_iva" value="{{ emp.alicuota_iva }}"></div>
+                            <div class="col-md-8 d-flex align-items-end">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="servicios_exentos_iva" id="exento" {% if emp.servicios_exentos_iva %}checked{% endif %}>
+                                    <label class="form-check-label" for="exento">Servicios de salud exentos de IVA por defecto</label>
+                                </div>
+                            </div>
+                            <div class="col-12"><label class="form-label fw-semibold">Métodos de pago habilitados (separados por coma)</label>
+                                <input type="text" class="form-control" name="metodos_pago" value="{{ emp.metodos_pago }}"></div>
+                        </div>
+                        <button type="submit" class="btn btn-primary mt-3"><i class="fas fa-save me-2"></i>Guardar Moneda e Impuestos</button>
+                    </form>
+                </div>
+
+                <!-- CORRELATIVOS -->
+                <div class="tab-pane fade {{ 'show active' if tab == 'correlativos' }}" id="tabCorrelativos">
+                    <form method="POST">
+                        <input type="hidden" name="accion" value="correlativos">
+                        <div class="row g-3">
+                            <div class="col-md-4"><label class="form-label fw-semibold">Prefijo Órdenes</label>
+                                <input type="text" class="form-control" name="prefijo_orden" value="{{ emp.prefijo_orden }}"></div>
+                            <div class="col-md-4"><label class="form-label fw-semibold">Correlativo Órdenes</label>
+                                <input type="number" class="form-control" name="correlativo_orden" value="{{ emp.correlativo_orden }}"></div>
+                            <div class="col-md-4"></div>
+                            <div class="col-md-4"><label class="form-label fw-semibold">Prefijo Facturas</label>
+                                <input type="text" class="form-control" name="prefijo_factura" value="{{ emp.prefijo_factura }}"></div>
+                            <div class="col-md-4"><label class="form-label fw-semibold">Correlativo Facturas</label>
+                                <input type="number" class="form-control" name="correlativo_factura" value="{{ emp.correlativo_factura }}"></div>
+                            <div class="col-md-4"></div>
+                            <div class="col-md-4"><label class="form-label fw-semibold">Prefijo Recibos</label>
+                                <input type="text" class="form-control" name="prefijo_recibo" value="{{ emp.prefijo_recibo }}"></div>
+                            <div class="col-md-4"><label class="form-label fw-semibold">Correlativo Recibos</label>
+                                <input type="number" class="form-control" name="correlativo_recibo" value="{{ emp.correlativo_recibo }}"></div>
+                        </div>
+                        <div class="alert alert-info mt-3 py-2">
+                            <i class="fas fa-info-circle me-2"></i>Modifique el correlativo solo si necesita saltar numeración (p. ej. continuidad desde otro sistema).
+                        </div>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save me-2"></i>Guardar Correlativos</button>
+                    </form>
+                </div>
+
+                <!-- MOTOR BD -->
+                <div class="tab-pane fade {{ 'show active' if tab == 'motor' }}" id="tabMotor">
+                    <form method="POST">
+                        <input type="hidden" name="accion" value="motor_bd">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Motor de Base de Datos</label>
+                                <select class="form-select" name="motor_bd" id="motorBd">
+                                    <option value="sqlite" {% if motor_bd_actual == 'sqlite' %}selected{% endif %}>SQLite (archivo local)</option>
+                                    <option value="postgres" {% if motor_bd_actual == 'postgresql' %}selected{% endif %}>PostgreSQL</option>
+                                </select>
+                                <small class="text-muted">Activo: <strong>{{ motor_bd_actual|upper }}</strong></small>
+                            </div>
+                            <div class="col-md-8" id="pgFields">
+                                <div class="row g-2">
+                                    <div class="col-md-4"><label class="form-label">Host</label><input type="text" class="form-control" name="pg_host" placeholder="localhost"></div>
+                                    <div class="col-md-2"><label class="form-label">Puerto</label><input type="number" class="form-control" name="pg_port" placeholder="5432"></div>
+                                    <div class="col-md-3"><label class="form-label">Usuario</label><input type="text" class="form-control" name="pg_user" placeholder="postgres"></div>
+                                    <div class="col-md-3"><label class="form-label">Base de datos</label><input type="text" class="form-control" name="pg_db" placeholder="dimalaboratorio"></div>
+                                    <div class="col-md-6"><label class="form-label">Contraseña</label><input type="password" class="form-control" name="pg_password" placeholder="••••••••"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary mt-3"><i class="fas fa-save me-2"></i>Guardar Motor</button>
+                        <div class="alert alert-warning mt-3 mb-0 py-2">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            El cambio se aplica <strong>al reiniciar el servidor</strong>. PostgreSQL requiere crear la base de datos destino y ejecutar <code>db.create_all()</code> (init_db.py) en ese motor. <strong>SQLite está activo por defecto y es la operación estable actual.</strong>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var sel = document.getElementById('motorBd');
+    var pg = document.getElementById('pgFields');
+    if (!sel || !pg) return;
+    function toggle() { pg.style.display = sel.value === 'postgres' ? '' : 'none'; }
+    sel.addEventListener('change', toggle);
+    toggle();
+    window.addEventListener('DOMContentLoaded', function () {
+        var hash = window.location.hash;
+        if (hash) { var btn = document.querySelector('[data-bs-target="' + hash + '"]'); if (btn) new bootstrap.Tab(btn).show(); }
+    });
+})();
+</script>
+{% endblock %}

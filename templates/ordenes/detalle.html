@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Orden {{ orden.correlativo }} - DimaLaboratorio{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between flex-wrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2"><i class="fas fa-clipboard-list me-2"></i>Orden {{ orden.correlativo }}</h1>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('ordenes.ticket', id=orden.id) }}" class="btn btn-outline-secondary"><i class="fas fa-print me-2"></i>Ticket</a>
+            <a href="{{ url_for('resultados.orden', orden_id=orden.id) }}" class="btn btn-outline-primary"><i class="fas fa-microscope me-2"></i>Capturar Resultados</a>
+            <a href="{{ url_for('reportes.resultados', orden_id=orden.id) }}" class="btn btn-outline-success"><i class="fas fa-file-medical me-2"></i>Reporte</a>
+            <a href="{{ url_for('ordenes.index') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Volver</a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="card-title mb-0"><i class="fas fa-user me-2"></i>Paciente</h6></div>
+                <div class="card-body">
+                    <h5>{{ orden.paciente.nombre_completo if orden.paciente else '—' }}</h5>
+                    <p class="mb-1"><strong>Cédula:</strong> {{ orden.paciente.cedula if orden.paciente else '—' }}</p>
+                    <p class="mb-1"><strong>Edad:</strong> {{ orden.paciente.edad if orden.paciente and orden.paciente.edad is not none else '—' }} años · <strong>Sexo:</strong> {{ orden.paciente.sexo if orden.paciente else '—' }}</p>
+                    <p class="mb-1"><strong>Teléfono:</strong> {{ orden.paciente.telefono if orden.paciente else '—' }}</p>
+                    {% if orden.paciente and orden.paciente.alergias %}
+                    <div class="alert alert-warning py-2 small mb-0"><strong>Alergias:</strong> {{ orden.paciente.alergias }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="card-title mb-0"><i class="fas fa-info-circle me-2"></i>Datos de la Orden</h6></div>
+                <div class="card-body">
+                    <p class="mb-1"><strong>Fecha:</strong> {{ orden.fecha|fecha('%d/%m/%Y %H:%M') }}</p>
+                    <p class="mb-1"><strong>Médico referente:</strong> {{ orden.medico.nombre_completo if orden.medico else '—' }}</p>
+                    <p class="mb-1"><strong>Registrada por:</strong> {{ orden.usuario.nombre_completo or orden.usuario.username if orden.usuario else '—' }}</p>
+                    <p class="mb-1"><strong>Prioridad:</strong> {{ 'URGENTE' if orden.prioridad == 'urgente' else 'Rutina' }}</p>
+                    {% if orden.indicacion %}<p class="mb-1"><strong>Indicación:</strong> {{ orden.indicacion }}</p>{% endif %}
+                    {% if orden.observaciones %}<p class="mb-0"><strong>Observaciones:</strong> {{ orden.observaciones }}</p>{% endif %}
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><h6 class="card-title mb-0"><i class="fas fa-exchange-alt me-2"></i>Cambiar Estado</h6></div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('ordenes.cambiar_estado', id=orden.id) }}" class="d-flex gap-2">
+                        <select class="form-select" name="estado">
+                            {% for val, label in estados %}
+                            <option value="{{ val }}" {% if orden.estado == val %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                        <button class="btn btn-primary"><i class="fas fa-check"></i></button>
+                    </form>
+                    {% if orden.estado != 'anulado' and not orden.factura %}
+                    <form method="POST" action="{{ url_for('ordenes.facturar', id=orden.id) }}" class="mt-2">
+                        <button class="btn btn-success w-100"><i class="fas fa-file-invoice-dollar me-2"></i>Generar Factura</button>
+                    </form>
+                    {% elif orden.factura %}
+                    <a href="{{ url_for('facturacion.detalle', id=orden.factura.id) }}" class="btn btn-outline-success w-100 mt-2">
+                        <i class="fas fa-file-invoice-dollar me-2"></i>Factura {{ orden.factura.correlativo }}
+                    </a>
+                    {% endif %}
+                    {% if orden.estado != 'anulado' %}
+                    <form method="POST" action="{{ url_for('ordenes.anular', id=orden.id) }}" class="mt-2" onsubmit="return confirm('¿Anular esta orden?');">
+                        <button class="btn btn-outline-danger w-100"><i class="fas fa-ban me-2"></i>Anular Orden</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0"><i class="fas fa-vials me-2"></i>Exámenes Solicitados</h5>
+                    <span class="badge bg-primary">{{ orden.items|length }} ítems</span>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-striped mb-0">
+                        <thead class="table-dark">
+                            <tr><th>#</th><th>Examen / Perfil</th><th>Área</th><th>Muestra</th><th>Cant.</th><th>Precio</th><th>Estado Resultado</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                        {% for item in orden.items %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>
+                                    <strong>{{ item.nombre }}</strong>
+                                    {% if item.tipo == 'perfil' %}<span class="badge bg-info">PERFIL</span>{% endif %}
+                                </td>
+                                <td>{{ item.area_nombre or '—' }}</td>
+                                <td>{{ item.tipo_muestra or '—' }}</td>
+                                <td>{{ item.cantidad }}</td>
+                                <td>{{ item.precio_usd|ves('USD') }}</td>
+                                <td>
+                                    {% set er = item.resultados|map(attribute='estado')|list %}
+                                    {% if not item.resultados %}
+                                        <span class="badge bg-secondary">Sin resultados</span>
+                                    {% elif er and er|select('equalto','entregado')|list|length == er|length %}
+                                        <span class="badge bg-dark">Entregado</span>
+                                    {% elif er and er|select('equalto','validado')|list|length == er|length %}
+                                        <span class="badge bg-success">Validado</span>
+                                    {% elif 'borrador' in er %}
+                                        <span class="badge bg-warning text-dark">Borrador</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Pendiente</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('resultados.orden', orden_id=orden.id) }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-edit"></i></a>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="8" class="text-center text-muted py-4">Sin exámenes</td></tr>
+                        {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-light fw-bold">
+                                <td colspan="5" class="text-end">Total orden:</td>
+                                <td>{{ orden.total_usd|ves('USD') }}</td>
+                                <td colspan="2"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

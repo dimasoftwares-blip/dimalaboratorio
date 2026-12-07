@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Editar' if perfil else 'Nuevo' }} Perfil - DimaLaboratorio{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2"><i class="fas fa-box-open me-2"></i>{{ 'Editar' if perfil else 'Nuevo' }} Perfil / Paquete</h1>
+        <a href="{{ url_for('catalogo.perfiles') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Volver</a>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-header"><h5 class="card-title mb-0"><i class="fas fa-info-circle me-2"></i>Datos del Perfil</h5></div>
+                <div class="card-body">
+                    <form method="POST" id="perfilForm" class="row g-3">
+                        <div class="col-12"><label class="form-label fw-semibold">Nombre *</label>
+                            <input type="text" class="form-control" name="nombre" required value="{{ perfil.nombre if perfil else '' }}" placeholder="Ej. Perfil Lipídico"></div>
+                        <div class="col-12"><label class="form-label fw-semibold">Descripción</label>
+                            <input type="text" class="form-control" name="descripcion" value="{{ perfil.descripcion if perfil else '' }}"></div>
+                        <div class="col-12"><label class="form-label fw-semibold">Preparación</label>
+                            <input type="text" class="form-control" name="preparacion" value="{{ perfil.preparacion if perfil else '' }}" placeholder="Ej. Ayuno de 8-12 horas"></div>
+                        <div class="col-md-6"><label class="form-label fw-semibold">Tiempo de Entrega</label>
+                            <input type="text" class="form-control" name="tiempo_entrega" value="{{ perfil.tiempo_entrega if perfil else '' }}"></div>
+                        <div class="col-md-6"><label class="form-label fw-semibold">Precio USD</label>
+                            <input type="number" step="0.01" class="form-control" name="precio_usd" value="{{ perfil.precio_usd if perfil else '' }}"></div>
+                        <div class="col-md-6"><label class="form-label fw-semibold">Precio Bs</label>
+                            <input type="number" step="0.01" class="form-control" name="precio_bs" value="{{ perfil.precio_bs if perfil else '' }}"></div>
+                        {% if perfil %}
+                        <div class="col-12"><div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="activo" id="activo" {% if perfil.activo %}checked{% endif %}>
+                            <label class="form-check-label" for="activo">Activo</label>
+                        </div></div>
+                        {% endif %}
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header"><h5 class="card-title mb-0"><i class="fas fa-vials me-2"></i>Exámenes Incluidos</h5></div>
+                <div class="card-body" style="max-height: 480px; overflow-y: auto;">
+                    <div class="row">
+                        {% for e in examenes %}
+                        <div class="col-md-6">
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" name="examen_ids" value="{{ e.id }}" id="ex{{ e.id }}"
+                                       form="perfilForm"
+                                       {% if perfil and perfil.items|selectattr('examen_id','equalto',e.id)|list %}checked{% endif %}>
+                                <label class="form-check-label" for="ex{{ e.id }}">
+                                    {{ e.nombre }} <small class="text-muted">(${{ '%.2f'|format(e.precio_usd or 0) }})</small>
+                                </label>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="card-footer bg-white">
+                    <button type="submit" form="perfilForm" class="btn btn-primary"><i class="fas fa-save me-2"></i>{{ 'Actualizar' if perfil else 'Crear' }} Perfil</button>
+                    <small class="text-muted ms-2">Los exámenes marcados forman parte del paquete.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Los checkboxes de exámenes se asocian a #perfilForm vía atributo form= -->
+</div>
+{% endblock %}

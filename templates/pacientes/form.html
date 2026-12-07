@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Editar' if paciente else 'Nuevo' }} Paciente - DimaLaboratorio{% endblock %}
+
+{% block content %}
+<div class="container-fluid" style="max-width: 960px;">
+    <div class="d-flex justify-content-between align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2"><i class="fas fa-user-injured me-2"></i>{{ 'Editar Paciente' if paciente else 'Nuevo Paciente' }}</h1>
+        <a href="{{ url_for('pacientes.index') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Volver</a>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <form method="POST">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Cédula / Pasaporte <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="cedula" required
+                               value="{{ form.cedula if form else (paciente.cedula if paciente else '') }}"
+                               placeholder="V-12345678-9 / E-... / Pasaporte">
+                        <small class="text-muted">Formato venezolano V-/E-/G- o pasaporte.</small>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Nombre <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="nombre" required
+                               value="{{ form.nombre if form else (paciente.nombre if paciente else '') }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Apellido <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="apellido" required
+                               value="{{ form.apellido if form else (paciente.apellido if paciente else '') }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Fecha de Nacimiento</label>
+                        <input type="date" class="form-control" name="fecha_nacimiento"
+                               value="{{ paciente.fecha_nacimiento.strftime('%Y-%m-%d') if paciente and paciente.fecha_nacimiento else '' }}">
+                        <small class="text-muted">La edad se calcula automáticamente.</small>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Sexo</label>
+                        <select class="form-select" name="sexo">
+                            <option value="">—</option>
+                            {% for s in ['Masculino','Femenino','Otro'] %}
+                            <option value="{{ s }}" {% if (form and form.sexo == s) or (paciente and paciente.sexo == s) %}selected{% endif %}>{{ s }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Grupo Sanguíneo</label>
+                        <select class="form-select" name="grupo_sanguineo">
+                            <option value="">—</option>
+                            {% for g in ['O+','O-','A+','A-','B+','B-','AB+','AB-'] %}
+                            <option value="{{ g }}" {% if (form and form.grupo_sanguineo == g) or (paciente and paciente.grupo_sanguineo == g) %}selected{% endif %}>{{ g }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Médico Tratante</label>
+                        <select class="form-select" name="medico_tratante_id">
+                            <option value="">— Ninguno —</option>
+                            {% for m in medicos %}
+                            <option value="{{ m.id }}" {% if (paciente and paciente.medico_tratante_id == m.id) or (form and form.medico_tratante_id == m.id|string) %}selected{% endif %}>{{ m.nombre_completo }}{% if m.especialidad %} — {{ m.especialidad }}{% endif %}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Teléfono</label>
+                        <input type="text" class="form-control" name="telefono"
+                               value="{{ form.telefono if form else (paciente.telefono if paciente else '') }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Teléfono Secundario</label>
+                        <input type="text" class="form-control" name="telefono_secundario"
+                               value="{{ form.telefono_secundario if form else (paciente.telefono_secundario if paciente else '') }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold">Correo Electrónico</label>
+                        <input type="email" class="form-control" name="email"
+                               value="{{ form.email if form else (paciente.email if paciente else '') }}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Estado</label>
+                        <input type="text" class="form-control" name="estado"
+                               value="{{ form.estado if form else (paciente.estado if paciente else '') }}" placeholder="Ej. Miranda">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Ciudad / Municipio</label>
+                        <input type="text" class="form-control" name="ciudad"
+                               value="{{ form.ciudad if form else (paciente.ciudad if paciente else '') }}" placeholder="Ej. Los Teques">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Dirección</label>
+                        <input type="text" class="form-control" name="direccion"
+                               value="{{ form.direccion if form else (paciente.direccion if paciente else '') }}">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Alergias</label>
+                        <textarea class="form-control" name="alergias" rows="2">{{ form.alergias if form else (paciente.alergias if paciente else '') }}</textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Antecedentes Relevantes</label>
+                        <textarea class="form-control" name="antecedentes" rows="2">{{ form.antecedentes if form else (paciente.antecedentes if paciente else '') }}</textarea>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Observaciones</label>
+                        <textarea class="form-control" name="observaciones" rows="2">{{ form.observaciones if form else (paciente.observaciones if paciente else '') }}</textarea>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-2"></i>{{ 'Actualizar' if paciente else 'Registrar' }} Paciente</button>
+                    <a href="{{ url_for('pacientes.index') }}" class="btn btn-outline-secondary">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

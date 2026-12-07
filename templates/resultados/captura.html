@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+
+{% block title %}Resultados {{ orden.correlativo }} - DimaLaboratorio{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between flex-wrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <div>
+            <h1 class="h2"><i class="fas fa-microscope me-2"></i>Resultados — Orden {{ orden.correlativo }}</h1>
+            <p class="text-muted mb-0">
+                {{ orden.paciente.nombre_completo if orden.paciente else '—' }}
+                · C.I. {{ orden.paciente.cedula if orden.paciente else '—' }}
+                · {{ orden.paciente.edad if orden.paciente and orden.paciente.edad is not none else '—' }} años
+                · {{ orden.paciente.sexo if orden.paciente else '—' }}
+                · Estado: <strong>{{ orden.estado_label }}</strong>
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('reportes.resultados', orden_id=orden.id) }}" class="btn btn-outline-success"><i class="fas fa-file-medical me-2"></i>Reporte</a>
+            <a href="{{ url_for('ordenes.detalle', id=orden.id) }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Volver</a>
+        </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('resultados.guardar', orden_id=orden.id) }}" id="formResultados">
+        <div class="row">
+            {% for sec in secciones %}
+            {% set examen = sec.examen %}
+            {% set res = sec.resultado %}
+            <div class="col-12 mb-4">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-vial me-2"></i>{{ examen.nombre }}
+                                {% if sec.item.tipo == 'perfil' %}<span class="badge bg-info">{{ sec.item.perfil.nombre }}</span>{% endif %}
+                            </h5>
+                            <small class="text-muted">
+                                {{ examen.area.nombre if examen.area else '' }} · {{ examen.tipo_muestra or '' }}
+                                · Ref: {% for p in examen.parametros %}{% if p.ref_min is not none or p.ref_max is not none %}{{ p.nombre }}: {{ p.ref_min if p.ref_min is not none else '−∞' }}–{{ p.ref_max if p.ref_max is not none else '+∞' }}{% if not loop.last %}; {% endif %}{% endif %}{% endfor %}
+                            </small>
+                        </div>
+                        {% if res %}
+                            <span class="badge bg-{{ {'borrador':'warning text-dark','validado':'success','entregado':'dark'}.get(res.estado,'secondary') }}">
+                                {{ {'borrador':'Borrador','validado':'Validado','entregado':'Entregado'}.get(res.estado, res.estado) }}
+                            </span>
+                        {% else %}
+                            <span class="badge bg-secondary">Sin iniciar</span>
+                        {% endif %}
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-sm table-striped align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width:22%">Parámetro</th>
+                                    <th style="width:14%">Resultado</th>
+                                    <th style="width:10%">Unidad</th>
+                                    <th style="width:12%">Referencia</th>
+                                    <th style="width:10%">Alerta</th>
+                                    <th>Observación</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            {% for p in examen.parametros %}
+                                {% set v = sec.valores.get(p.id) %}
+                                {% set solo_lectura = res and res.estado == 'validado' %}
+                                <tr>
+                                    <td class="fw-semibold">{{ p.nombre }}</td>
+                                    <td>
+                                        {% if p.tipo_resultado == 'seleccion' %}
+                                            {% set ops = p.opciones_lista %}
+                                            <select class="form-select form-select-sm resultado-input {{ 'is-invalid' if v and v.alerta in ('alto','bajo','critico_alto','critico_bajo') }}"
+                                                    name="p_{{ p.id }}" data-parametro="{{ p.id }}" data-tipo="seleccion"
+                                                    data-refmin="" data-refmax="" data-cmin="" data-cmax="" data-rangos="{{ p.rangos_json }}"
+                                                    {% if solo_lectura %}disabled{% endif %}>
+                                                <option value="">—</option>
+                                                {% for op in ops %}
+                                                <option value="{{ op }}" {% if v and v.valor == op %}selected{% endif %}>{{ op }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        {% elif p.tipo_resultado == 'texto' %}
+                                            <input type="text" class="form-control form-control-sm resultado-input"
+                                                   name="p_{{ p.id }}" value="{{ v.valor if v else '' }}"
+                                                   data-parametro="{{ p.id }}" data-tipo="texto"
+                                                   {% if solo_lectura %}disabled{% endif %}>
+                                        {% else %}
+                                            <input type="text" class="form-control form-control-sm resultado-input text-end"
+                                                   name="p_{{ p.id }}" value="{{ v.valor if v else '' }}"
+                                                   data-parametro="{{ p.id }}" data-tipo="numerico"
+                                                   data-refmin="{{ p.ref_min if p.ref_min is not none else '' }}"
+                                                   data-refmax="{{ p.ref_max if p.ref_max is not none else '' }}"
+                                                   data-cmin="{{ p.critico_min if p.critico_min is not none else '' }}"
+                                                   data-cmax="{{ p.critico_max if p.critico_max is not none else '' }}"
+                                                   data-rangos="{{ p.rangos_json }}"
+                                                   {% if solo_lectura %}disabled{% endif %}>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-muted">{{ p.unidad }}</td>
+                                    <td>
+                                        {% if p.ref_min is not none or p.ref_max is not none %}
+                                            {{ p.ref_min if p.ref_min is not none else '−∞' }} – {{ p.ref_max if p.ref_max is not none else '+∞' }}
+                                        {% else %}—{% endif %}
+                                        {% if p.rangos %}<br><small class="text-info">rangos por edad/sexo</small>{% endif %}
+                                    </td>
+                                    <td>
+                                        {% if v and v.alerta %}
+                                            <span class="badge bg-{{ {'alto':'warning','bajo':'info','critico_alto':'danger','critico_bajo':'danger'}.get(v.alerta,'secondary') }}">
+                                                {{ {'alto':'ALTO','bajo':'BAJO','critico_alto':'CRÍTICO ↑','critico_bajo':'CRÍTICO ↓','normal':'Normal'}.get(v.alerta, v.alerta) }}
+                                            </span>
+                                        {% elif v and v.flag %}
+                                            <span class="badge bg-light text-dark border">{{ v.flag }}</span>
+                                        {% else %}—{% endif %}
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm" name="po_{{ p.id }}"
+                                               value="{{ v.observacion if v else '' }}" placeholder="Obs."
+                                               {% if solo_lectura %}disabled{% endif %}>
+                                    </td>
+                                </tr>
+                            {% else %}
+                                <tr><td colspan="6" class="text-center text-muted py-3">Este examen no tiene parámetros definidos.</td></tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                        {% if res %}
+                        <div class="px-3 pb-2">
+                            <label class="form-label small fw-semibold">Observaciones del examen</label>
+                            <textarea class="form-control form-control-sm" name="obs_{{ res.id }}" rows="1" {% if res.estado == 'validado' %}disabled{% endif %}>{{ res.observaciones }}</textarea>
+                            <div class="mt-2 d-flex gap-2 align-items-center">
+                                <small class="text-muted">
+                                    Cargado por: {{ res.usuario_carga.nombre_completo if res.usuario_carga else '—' }}
+                                    {% if res.fecha_carga %}el {{ res.fecha_carga|fecha('%d/%m/%Y %H:%M') }}{% endif %}
+                                    {% if res.usuario_validacion %} · Validado por {{ res.usuario_validacion.nombre_completo }} el {{ res.fecha_validacion|fecha('%d/%m/%Y %H:%M') if res.fecha_validacion }}{% endif %}
+                                </small>
+                                {% if res.estado != 'validado' and current_user.es_bioanalista %}
+                                <button type="submit" class="btn btn-sm btn-success" formaction="{{ url_for('resultados.validar', rid=res.id) }}" formnovalidate>
+                                    <i class="fas fa-check me-1"></i>Validar
+                                </button>
+                                {% endif %}
+                                {% if res.estado == 'validado' and current_user.es_bioanalista %}
+                                <button type="submit" class="btn btn-sm btn-outline-warning" formaction="{{ url_for('resultados.reabrir', rid=res.id) }}" formnovalidate>
+                                    <i class="fas fa-undo me-1"></i>Reabrir
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-12"><div class="card"><div class="card-body text-center text-muted py-5">
+                <i class="fas fa-vials fa-3x mb-3 d-block"></i>Esta orden no tiene exámenes configurados.
+            </div></div></div>
+            {% endfor %}
+        </div>
+
+        <div class="sticky-bottom bg-white p-3 shadow-sm rounded mb-4 d-flex justify-content-between align-items-center">
+            <div class="text-muted small">
+                <span class="badge bg-warning text-dark">Amarillo = Alto</span>
+                <span class="badge bg-info">Azul = Bajo</span>
+                <span class="badge bg-danger">Rojo = Crítico</span>
+            </div>
+            <div class="d-flex gap-2">
+                {% if orden.estado == 'validado' %}
+                <button type="submit" class="btn btn-success btn-lg" formaction="{{ url_for('resultados.entregar', orden_id=orden.id) }}" formnovalidate>
+                    <i class="fas fa-check-double me-2"></i>Marcar como Entregado
+                </button>
+                {% else %}
+                <button type="submit" class="btn btn-primary btn-lg"><i class="fas fa-save me-2"></i>Guardar Resultados</button>
+                {% endif %}
+                <a href="{{ url_for('resultados.index') }}" class="btn btn-outline-secondary">Cancelar</a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+// Resaltado en vivo de valores fuera de rango (usa la API del servidor)
+(function() {
+    const edad = {{ edad if edad is not none else 'null' }};
+    const sexo = '{{ sexo }}';
+    const inputs = document.querySelectorAll('.resultado-input[data-tipo="numerico"]');
+    let timer = null;
+    function evaluar(input) {
+        const val = input.value.trim();
+        if (!val) { input.classList.remove('valor-alto','valor-bajo','valor-critico'); return; }
+        fetch('/resultados/api/alerta', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                tipo_resultado: 'numerico', valor: val,
+                ref_min: input.dataset.refmin, ref_max: input.dataset.refmax,
+                critico_min: input.dataset.cmin, critico_max: input.dataset.cmax,
+                rangos_json: input.dataset.rangos || '', edad: edad, sexo: sexo
+            })
+        }).then(r => r.json()).then(d => {
+            input.classList.remove('valor-alto','valor-bajo','valor-critico');
+            if (d.alerta === 'alto') input.classList.add('valor-alto');
+            else if (d.alerta === 'bajo') input.classList.add('valor-bajo');
+            else if (d.alerta === 'critico_alto' || d.alerta === 'critico_bajo') input.classList.add('valor-critico');
+        });
+    }
+    inputs.forEach(i => {
+        i.addEventListener('input', function() {
+            clearTimeout(timer);
+            timer = setTimeout(() => evaluar(this), 250);
+        });
+        if (i.value) evaluar(i);
+    });
+})();
+</script>
+{% endblock %}

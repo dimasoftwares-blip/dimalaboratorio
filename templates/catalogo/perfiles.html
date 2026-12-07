@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Perfiles / Paquetes - DimaLaboratorio{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2"><i class="fas fa-box-open me-2"></i>Perfiles y Paquetes de Exámenes</h1>
+        <div class="btn-toolbar mb-2 mb-md-0">
+            <a href="{{ url_for('catalogo.perfil_nuevo') }}" class="btn btn-primary"><i class="fas fa-plus me-2"></i>Nuevo Perfil</a>
+        </div>
+    </div>
+
+    <div class="row">
+        {% for p in perfiles %}
+        <div class="col-md-6 col-xl-4 mb-4">
+            <div class="card h-100 {{ 'border-secondary' if not p.activo }}">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="card-title mb-0">{{ p.nombre }}</h6>
+                    {% if p.activo %}<span class="badge bg-success">Activo</span>{% else %}<span class="badge bg-secondary">Inactivo</span>{% endif %}
+                </div>
+                <div class="card-body">
+                    {% if p.descripcion %}<p class="text-muted small">{{ p.descripcion }}</p>{% endif %}
+                    <p class="mb-1"><strong>Exámenes incluidos:</strong></p>
+                    <ul class="small">
+                        {% for i in p.items %}
+                        <li>{{ i.examen.nombre if i.examen else '—' }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% if p.preparacion %}<p class="small text-warning mb-1"><i class="fas fa-info-circle me-1"></i>{{ p.preparacion }}</p>{% endif %}
+                    <p class="small text-muted mb-1">Entrega: {{ p.tiempo_entrega or '—' }}</p>
+                    <h5 class="text-primary mt-2">${{ '%.2f'|format(p.precio_usd or 0) }}</h5>
+                </div>
+                <div class="card-footer bg-white d-flex gap-2">
+                    <a href="{{ url_for('catalogo.perfil_editar', id=p.id) }}" class="btn btn-sm btn-outline-warning flex-fill"><i class="fas fa-edit me-1"></i>Editar</a>
+                    <form method="POST" action="{{ url_for('catalogo.perfil_eliminar', id=p.id) }}" class="flex-fill" onsubmit="return confirm('¿Desactivar este perfil?');">
+                        <button class="btn btn-sm btn-outline-danger w-100"><i class="fas fa-trash me-1"></i>Desactivar</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12"><div class="card"><div class="card-body text-center text-muted py-5">
+            <i class="fas fa-box-open fa-3x mb-3 d-block"></i>Sin perfiles registrados.
+            <a href="{{ url_for('catalogo.perfil_nuevo') }}" class="btn btn-primary mt-3">Crear primer perfil</a>
+        </div></div></div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

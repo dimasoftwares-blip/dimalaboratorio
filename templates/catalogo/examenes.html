@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Exámenes - DimaLaboratorio{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2"><i class="fas fa-vials me-2"></i>Exámenes y Parámetros</h1>
+        <div class="btn-toolbar mb-2 mb-md-0">
+            <a href="{{ url_for('catalogo.examen_nuevo') }}" class="btn btn-primary"><i class="fas fa-plus me-2"></i>Nuevo Examen</a>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="GET" class="row">
+                <div class="col-md-5">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        <input type="text" class="form-control" name="q" value="{{ q }}" placeholder="Buscar por nombre o código...">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" name="area_id">
+                        <option value="">Todas las áreas</option>
+                        {% for a in areas %}
+                        <option value="{{ a.id }}" {% if area_id == a.id %}selected{% endif %}>{{ a.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2"><button class="btn btn-primary w-100">Filtrar</button></div>
+                <div class="col-md-2"><a href="{{ url_for('catalogo.examenes') }}" class="btn btn-outline-secondary w-100">Limpiar</a></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><h5 class="card-title mb-0"><i class="fas fa-list me-2"></i>Catálogo de Exámenes</h5></div>
+        <div class="card-body">
+            <table class="table table-striped table-hover">
+                <thead class="table-dark">
+                    <tr><th>Código</th><th>Nombre</th><th>Área</th><th>Tipo de Muestra</th><th>Preparación</th><th>Entrega</th><th>Precio</th><th>Parámetros</th><th>Estado</th><th>Acciones</th></tr>
+                </thead>
+                <tbody>
+                {% for e in examenes %}
+                    <tr class="{{ 'table-secondary' if not e.activo }}">
+                        <td><strong>{{ e.codigo }}</strong></td>
+                        <td>{{ e.nombre }}</td>
+                        <td><span class="badge bg-info">{{ e.area.nombre if e.area else '—' }}</span></td>
+                        <td>{{ e.tipo_muestra or '—' }}</td>
+                        <td>{{ e.preparacion or '—' }}</td>
+                        <td>{{ e.tiempo_entrega or '—' }}</td>
+                        <td>${{ '%.2f'|format(e.precio_usd or 0) }}</td>
+                        <td><span class="badge bg-secondary">{{ e.parametros|length }}</span></td>
+                        <td>{% if e.activo %}<span class="badge bg-success">Activo</span>{% else %}<span class="badge bg-secondary">Inactivo</span>{% endif %}</td>
+                        <td class="text-nowrap">
+                            <a href="{{ url_for('catalogo.examen_editar', id=e.id) }}" class="btn btn-sm btn-outline-warning" title="Editar y parámetros"><i class="fas fa-edit"></i></a>
+                            <form method="POST" action="{{ url_for('catalogo.examen_eliminar', id=e.id) }}" class="d-inline" onsubmit="return confirm('¿Desactivar este examen?');">
+                                <button class="btn btn-sm btn-outline-danger" title="Desactivar"><i class="fas fa-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="10" class="text-center text-muted py-4">Sin exámenes registrados</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

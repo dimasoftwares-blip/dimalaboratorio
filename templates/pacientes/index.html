@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}Pacientes - DimaLaboratorio{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2"><i class="fas fa-user-injured me-2"></i>Gestión de Pacientes</h1>
+        <div class="btn-toolbar mb-2 mb-md-0">
+            <a href="{{ url_for('pacientes.nuevo') }}" class="btn btn-primary">
+                <i class="fas fa-plus me-2"></i>Nuevo Paciente
+            </a>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="GET" class="row">
+                <div class="col-md-5">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        <input type="text" class="form-control" name="q" value="{{ q }}"
+                               placeholder="Buscar por cédula (V-/E-/pasaporte), nombre o apellido...">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-primary w-100"><i class="fas fa-search me-2"></i>Buscar</button>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <a href="{{ url_for('pacientes.index') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times me-2"></i>Limpiar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h5 class="card-title mb-0"><i class="fas fa-list me-2"></i>Lista de Pacientes</h5>
+        </div>
+        <div class="card-body">
+            <table class="table table-striped table-hover" id="pacientesTable">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Cédula / Pasaporte</th>
+                        <th>Nombre</th>
+                        <th>Apellido</th>
+                        <th>Edad</th>
+                        <th>Sexo</th>
+                        <th>Teléfono</th>
+                        <th>Email</th>
+                        <th>Médico Tratante</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for p in pacientes %}
+                    <tr>
+                        <td><strong>{{ p.cedula }}</strong></td>
+                        <td>{{ p.nombre }}</td>
+                        <td>{{ p.apellido }}</td>
+                        <td>{{ p.edad if p.edad is not none else '—' }}</td>
+                        <td><span class="badge bg-{{ 'primary' if p.sexo == 'Masculino' else 'danger' if p.sexo == 'Femenino' else 'secondary' }}">{{ p.sexo or '—' }}</span></td>
+                        <td>{{ p.telefono or 'N/A' }}</td>
+                        <td>{{ p.email or 'N/A' }}</td>
+                        <td>{{ p.medico_tratante.nombre_completo if p.medico_tratante else '—' }}</td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="verPaciente({{ p.id }})" title="Ver"><i class="fas fa-eye"></i></button>
+                                <a href="{{ url_for('pacientes.editar', id=p.id) }}" class="btn btn-sm btn-outline-warning" title="Editar"><i class="fas fa-edit"></i></a>
+                                <form method="POST" action="{{ url_for('pacientes.eliminar', id=p.id) }}" class="d-inline" onsubmit="return confirm('¿Desactivar este paciente?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Desactivar"><i class="fas fa-trash"></i></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="9" class="text-center text-muted py-4"><i class="fas fa-inbox fa-2x mb-2 d-block"></i>No hay pacientes registrados</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="verPacienteModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Ficha del Paciente</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="verPacienteBody"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+function verPaciente(id) {
+    const body = document.getElementById('verPacienteBody');
+    body.innerHTML = '<div class="text-center py-4"><div class="spinner-border" role="status"></div></div>';
+    const modal = new bootstrap.Modal(document.getElementById('verPacienteModal'));
+    modal.show();
+    fetch(`/pacientes/${id}/detalle`)
+        .then(r => r.json())
+        .then(p => {
+            body.innerHTML = `
+                <div class="text-center mb-3">
+                    <i class="fas fa-user-circle fa-4x text-primary"></i>
+                    <h5 class="mt-2 mb-0">${p.nombre_completo}</h5>
+                    <small class="text-muted">Cédula/Pasaporte: ${p.cedula}</small>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <table class="table table-sm table-borderless">
+                            <tr><td class="text-muted" style="width:40%">Fecha de nacimiento</td><td>${p.fecha_nacimiento || 'N/A'}${p.edad != null ? ` (${p.edad} años)` : ''}</td></tr>
+                            <tr><td class="text-muted">Sexo</td><td>${p.sexo || 'N/A'}</td></tr>
+                            <tr><td class="text-muted">Teléfono</td><td>${p.telefono || 'N/A'}</td></tr>
+                            <tr><td class="text-muted">Email</td><td>${p.email || 'N/A'}</td></tr>
+                            <tr><td class="text-muted">Grupo sanguíneo</td><td>${p.grupo_sanguineo || 'N/A'}</td></tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <table class="table table-sm table-borderless">
+                            <tr><td class="text-muted" style="width:40%">Médico tratante</td><td>${p.medico_tratante || 'N/A'}</td></tr>
+                            <tr><td class="text-muted">Estado / Ciudad</td><td>${[p.estado, p.ciudad].filter(Boolean).join(', ') || 'N/A'}</td></tr>
+                            <tr><td class="text-muted">Registro</td><td>${p.fecha_registro || 'N/A'}</td></tr>
+                        </table>
+                    </div>
+                </div>
+                ${p.direccion ? `<p><strong>Dirección:</strong> ${p.direccion}</p>` : ''}
+                ${p.alergias ? `<div class="alert alert-warning py-2"><strong>Alergias:</strong> ${p.alergias}</div>` : ''}
+                ${p.antecedentes ? `<div class="alert alert-info py-2"><strong>Antecedentes:</strong> ${p.antecedentes}</div>` : ''}
+            `;
+        });
+}
+</script>
+{% endblock %}

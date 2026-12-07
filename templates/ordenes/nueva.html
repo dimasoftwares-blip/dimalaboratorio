@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}Nueva Orden - DimaLaboratorio{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2"><i class="fas fa-plus-circle me-2"></i>Nueva Orden de Laboratorio</h1>
+        <a href="{{ url_for('ordenes.index') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Volver</a>
+    </div>
+
+    <form method="POST">
+        <div class="row">
+            <!-- Datos de la orden -->
+            <div class="col-lg-5">
+                <div class="card mb-4">
+                    <div class="card-header"><h5 class="card-title mb-0"><i class="fas fa-user me-2"></i>Paciente y Referencia</h5></div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Paciente <span class="text-danger">*</span></label>
+                            <input type="text" id="filtroPaciente" class="form-control form-control-sm mb-1" placeholder="Filtrar por cédula o nombre...">
+                            <select class="form-select" name="paciente_id" id="selectPaciente" size="8" required>
+                                {% for p in pacientes %}
+                                <option value="{{ p.id }}" data-buscar="{{ p.cedula }} {{ p.nombre }} {{ p.apellido }}">
+                                    {{ p.cedula }} — {{ p.nombre_completo }}{% if p.edad is not none %} ({{ p.edad }}a){% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <small class="text-muted">O <a href="{{ url_for('pacientes.nuevo') }}" target="_blank">registre un nuevo paciente</a>.</small>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Médico Referente</label>
+                            <select class="form-select" name="medico_id">
+                                <option value="">— Ninguno / Particular —</option>
+                                {% for m in medicos %}
+                                <option value="{{ m.id }}">{{ m.nombre_completo }}{% if m.especialidad %} — {{ m.especialidad }}{% endif %}{% if m.centro %} ({{ m.centro }}){% endif %}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label fw-semibold">Prioridad</label>
+                                <select class="form-select" name="prioridad">
+                                    <option value="rutina">Rutina</option>
+                                    <option value="urgente">Urgente</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <label class="form-label fw-semibold">Indicación / Motivo</label>
+                            <input type="text" class="form-control" name="indicacion" placeholder="Ej. Control anual, sospecha de...">
+                        </div>
+                        <div class="mt-3">
+                            <label class="form-label fw-semibold">Observaciones</label>
+                            <textarea class="form-control" name="observaciones" rows="2"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Selección de exámenes -->
+            <div class="col-lg-7">
+                <div class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0"><i class="fas fa-vials me-2"></i>Exámenes Solicitados</h5>
+                        <div class="input-group input-group-sm" style="width: 260px;">
+                            <span class="input-group-text"><i class="fas fa-search"></i></span>
+                            <input type="text" id="filtroExamen" class="form-control" placeholder="Filtrar exámenes...">
+                        </div>
+                    </div>
+                    <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+                        <div class="row">
+                            {% for e in examenes %}
+                            <div class="col-md-6 examen-item">
+                                <div class="form-check mb-1">
+                                    <input class="form-check-input examen-check" type="checkbox" name="examen_ids" value="{{ e.id }}" id="ex{{ e.id }}">
+                                    <label class="form-check-label" for="ex{{ e.id }}">
+                                        <strong>{{ e.nombre }}</strong>
+                                        <small class="text-muted d-block">
+                                            {{ e.area.nombre if e.area else '' }} · {{ e.tipo_muestra or 'muestra' }} · ${{ '%.2f'|format(e.precio_usd or 0) }}
+                                            {% if e.preparacion %}· <span class="text-warning">{{ e.preparacion }}</span>{% endif %}
+                                        </small>
+                                    </label>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><h5 class="card-title mb-0"><i class="fas fa-box-open me-2"></i>Perfiles / Paquetes</h5></div>
+                    <div class="card-body">
+                        <div class="row">
+                            {% for p in perfiles %}
+                            <div class="col-md-6">
+                                <div class="form-check mb-2 p-2 border rounded">
+                                    <input class="form-check-input" type="checkbox" name="perfil_ids" value="{{ p.id }}" id="pf{{ p.id }}">
+                                    <label class="form-check-label w-100" for="pf{{ p.id }}">
+                                        <strong>{{ p.nombre }}</strong> — ${{ '%.2f'|format(p.precio_usd or 0) }}
+                                        <small class="text-muted d-block">{{ p.items|length }} exámenes incluidos{% if p.preparacion %} · {{ p.preparacion }}{% endif %}</small>
+                                    </label>
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="col-12 text-muted">No hay perfiles configurados.</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sticky-bottom bg-white p-3 shadow-sm rounded mb-4 d-flex justify-content-between align-items-center">
+            <div>
+                <strong>Seleccionados: <span id="contadorSel">0</span></strong>
+            </div>
+            <div>
+                <button type="submit" class="btn btn-primary btn-lg"><i class="fas fa-save me-2"></i>Crear Orden</button>
+                <a href="{{ url_for('ordenes.index') }}" class="btn btn-outline-secondary">Cancelar</a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+// Filtro de paciente
+document.getElementById('filtroPaciente').addEventListener('input', function() {
+    const t = this.value.toLowerCase();
+    document.querySelectorAll('#selectPaciente option').forEach(o => {
+        o.style.display = o.dataset.buscar.toLowerCase().includes(t) ? '' : 'none';
+    });
+});
+// Filtro de exámenes
+document.getElementById('filtroExamen').addEventListener('input', function() {
+    const t = this.value.toLowerCase();
+    document.querySelectorAll('.examen-item').forEach(d => {
+        d.style.display = d.textContent.toLowerCase().includes(t) ? '' : 'none';
+    });
+});
+// Contador de seleccionados
+function actualizarContador() {
+    const n = document.querySelectorAll('input[name="examen_ids"]:checked, input[name="perfil_ids"]:checked').length;
+    document.getElementById('contadorSel').textContent = n;
+}
+document.querySelectorAll('.examen-check, input[name="perfil_ids"]').forEach(c => c.addEventListener('change', actualizarContador));
+</script>
+{% endblock %}

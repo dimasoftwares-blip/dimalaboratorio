@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - DimaLaboratorio{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2"><i class="fas fa-flask me-2"></i>Dashboard del Laboratorio</h1>
+        <div class="btn-toolbar mb-2 mb-md-0">
+            <span class="text-muted">Bienvenido, {{ current_user.username }}</span>
+        </div>
+    </div>
+
+    <!-- Estadísticas principales -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Pacientes</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ stats.pacientes }}</div>
+                        </div>
+                        <div class="col-auto"><i class="fas fa-user-injured fa-2x text-gray-300"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Órdenes Hoy</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ stats.ordenes_hoy }}</div>
+                        </div>
+                        <div class="col-auto"><i class="fas fa-clipboard-list fa-2x text-gray-300"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">En Proceso</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ stats.ordenes_pendientes }}</div>
+                        </div>
+                        <div class="col-auto"><i class="fas fa-microscope fa-2x text-gray-300"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Listas para Entregar</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ stats.ordenes_validas }}</div>
+                        </div>
+                        <div class="col-auto"><i class="fas fa-check-circle fa-2x text-gray-300"></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Accesos rápidos -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="fas fa-bolt me-2"></i>Accesos Rápidos</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-6 col-md mb-3">
+                            <a href="{{ url_for('pacientes.nuevo') }}" class="btn btn-outline-primary w-100">
+                                <i class="fas fa-user-plus fa-2x mb-2"></i><br>Nuevo Paciente
+                            </a>
+                        </div>
+                        <div class="col-6 col-md mb-3">
+                            <a href="{{ url_for('ordenes.nueva') }}" class="btn btn-outline-info w-100">
+                                <i class="fas fa-plus-circle fa-2x mb-2"></i><br>Nueva Orden
+                            </a>
+                        </div>
+                        <div class="col-6 col-md mb-3">
+                            <a href="{{ url_for('resultados.index') }}" class="btn btn-outline-success w-100">
+                                <i class="fas fa-microscope fa-2x mb-2"></i><br>Captura de Resultados
+                            </a>
+                        </div>
+                        <div class="col-6 col-md mb-3">
+                            <a href="{{ url_for('facturacion.nueva') }}" class="btn btn-outline-warning w-100">
+                                <i class="fas fa-file-invoice-dollar fa-2x mb-2"></i><br>Facturación
+                            </a>
+                        </div>
+                        <div class="col-6 col-md mb-3">
+                            <a href="{{ url_for('catalogo.examenes') }}" class="btn btn-outline-danger w-100">
+                                <i class="fas fa-vials fa-2x mb-2"></i><br>Catálogo
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Últimas órdenes -->
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0"><i class="fas fa-clock me-2"></i>Últimas Órdenes</h5>
+                    <a href="{{ url_for('ordenes.index') }}" class="btn btn-sm btn-outline-primary">Ver todas</a>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-striped table-hover mb-0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Orden</th><th>Paciente</th><th>Cédula</th>
+                                <th>Fecha</th><th>Estado</th><th>Total</th><th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {% for o in ultimas_ordenes %}
+                            <tr>
+                                <td><strong>{{ o.correlativo }}</strong></td>
+                                <td>{{ o.paciente.nombre_completo if o.paciente else '—' }}</td>
+                                <td>{{ o.paciente.cedula if o.paciente else '—' }}</td>
+                                <td>{{ o.fecha|fecha('%d/%m/%Y %H:%M') }}</td>
+                                <td><span class="badge bg-{{ {'pendiente_muestra':'secondary','muestra_tomada':'info','en_proceso':'primary','validado':'success','entregado':'dark','anulado':'danger'}.get(o.estado,'secondary') }}">{{ o.estado_label }}</span></td>
+                                <td>{{ o.total_usd|ves('USD') }}</td>
+                                <td><a href="{{ url_for('ordenes.detalle', id=o.id) }}" class="btn btn-sm btn-outline-primary"><i class="fas fa-eye"></i></a></td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="7" class="text-center text-muted py-4">Sin órdenes registradas</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Resumen del mes -->
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="fas fa-chart-bar me-2"></i>Resumen del Mes</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-6 border-end">
+                            <h4 class="text-primary">{{ stats.facturas_mes }}</h4>
+                            <p class="text-muted mb-0">Facturas</p>
+                        </div>
+                        <div class="col-6">
+                            <h4 class="text-success">{{ stats.ingresos_mes_usd|ves('USD') }}</h4>
+                            <p class="text-muted mb-0">Ingresos (USD)</p>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('facturacion.cobrar') }}" class="btn btn-outline-danger btn-sm">
+                            <i class="fas fa-hand-holding-usd me-2"></i>Cuentas por Cobrar
+                        </a>
+                        <a href="{{ url_for('admin.configuracion') }}" class="btn btn-outline-secondary btn-sm">
+                            <i class="fas fa-cog me-2"></i>Configuración del Laboratorio
+                        </a>
+                    </div>
+                    {% if empresa %}
+                    <hr>
+                    <small class="text-muted d-block">
+                        <strong>{{ empresa.nombre_mostrar }}</strong><br>
+                        RIF: {{ empresa.rif }}<br>
+                        {{ empresa.direccion_fiscal_completa }}<br>
+                        Base de datos: <span class="badge bg-info">{{ motor_bd|upper }}</span>
+                    </small>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.border-left-primary { border-left: 0.25rem solid #4e73df !important; }
+.border-left-success { border-left: 0.25rem solid #1cc88a !important; }
+.border-left-info { border-left: 0.25rem solid #36b9cc !important; }
+.border-left-warning { border-left: 0.25rem solid #f6c23e !important; }
+.text-gray-300 { color: #dddfeb !important; }
+.text-gray-800 { color: #5a5c69 !important; }
+</style>
+{% endblock %}

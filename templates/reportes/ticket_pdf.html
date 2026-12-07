@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Ticket {{ orden.correlativo }}</title>
+<style>
+    @page { size: letter; margin: 1.2cm; }
+    body { font-family: Helvetica, Arial, sans-serif; font-size: 10pt; color: #1f2937; }
+    .header { width: 100%; border-bottom: 3px solid #0b2f3a; padding-bottom: 8px; margin-bottom: 12px; }
+    .empresa-nombre { font-size: 16pt; font-weight: bold; color: #0b2f3a; }
+    .doc-titulo { text-align: right; }
+    .doc-titulo h2 { font-size: 12pt; margin: 0; }
+    table.datos { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+    table.datos td { border: 1px solid #d1d5db; padding: 5px 7px; font-size: 9pt; }
+    table.items { width: 100%; border-collapse: collapse; }
+    table.items th { background-color: #0b2f3a; color: #fff; font-size: 8.5pt; padding: 5px 6px; text-align: left; }
+    table.items td { border: 1px solid #d1d5db; padding: 4px 6px; font-size: 9pt; }
+    .total { font-weight: bold; }
+    .firma td { padding-top: 40px; font-size: 9pt; }
+    .linea-firma { border-top: 1px solid #111; width: 75%; }
+</style>
+</head>
+<body>
+    <table class="header"><tr>
+        <td style="width:70%">
+            {% if empresa.logo %}<img src="{{ empresa.logo }}" style="max-height:50px;"><br>{% endif %}
+            <span class="empresa-nombre">{{ empresa.nombre_mostrar }}</span><br>
+            <span style="font-size:8.5pt;">RIF: {{ empresa.rif }} · {{ empresa.direccion_fiscal_completa }}</span><br>
+            <span style="font-size:8.5pt;">{{ empresa.telefono }} · {{ empresa.email }}</span>
+        </td>
+        <td class="doc-titulo">
+            <h2>ORDEN DE LABORATORIO</h2>
+            <div style="font-size:14pt; font-weight:bold;">{{ orden.correlativo }}</div>
+            <div>{{ orden.fecha|fecha('%d/%m/%Y %H:%M') }}</div>
+            <div><strong>{{ orden.estado_label }}</strong></div>
+        </td>
+    </tr></table>
+
+    <table class="datos">
+        <tr>
+            <td><strong>Paciente:</strong> {{ orden.paciente.nombre_completo if orden.paciente else '—' }}</td>
+            <td><strong>C.I.:</strong> {{ orden.paciente.cedula if orden.paciente else '—' }}</td>
+            <td><strong>Edad/Sexo:</strong> {{ orden.paciente.edad if orden.paciente and orden.paciente.edad is not none else '—' }} / {{ orden.paciente.sexo if orden.paciente else '—' }}</td>
+        </tr>
+        <tr>
+            <td colspan="2"><strong>Médico:</strong> {{ orden.medico.nombre_completo if orden.medico else 'Particular' }}</td>
+            <td><strong>Indicación:</strong> {{ orden.indicacion or '—' }}</td>
+        </tr>
+    </table>
+
+    <table class="items">
+        <tr><th>#</th><th>Examen / Perfil</th><th>Área</th><th>Muestra</th><th class="text-right">Precio</th></tr>
+        {% for item in orden.items %}
+        <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ item.nombre }}{% if item.tipo == 'perfil' %} <span style="font-size:8pt;">(perfil)</span>{% endif %}</td>
+            <td>{{ item.area_nombre or '—' }}</td>
+            <td>{{ item.tipo_muestra or '—' }}</td>
+            <td style="text-align:right;">{{ item.precio_usd|ves('USD') }}</td>
+        </tr>
+        {% endfor %}
+        <tr class="total"><td colspan="4" style="text-align:right;">TOTAL:</td><td style="text-align:right;">{{ orden.total_usd|ves('USD') }}{% if orden.total_bs %} ({{ orden.total_bs|ves('VES') }}){% endif %}</td></tr>
+    </table>
+
+    {% if orden.observaciones %}<p><strong>Observaciones:</strong> {{ orden.observaciones }}</p>{% endif %}
+
+    <table class="firma"><tr>
+        <td style="width:50%"><div class="linea-firma"></div>Recepción</td>
+        <td style="width:50%"><div class="linea-firma" style="margin-left:auto;"></div>Paciente</td>
+    </tr></table>
+</body>
+</html>
