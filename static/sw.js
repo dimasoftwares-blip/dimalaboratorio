@@ -1,7 +1,7 @@
 /* Service Worker - DimaLaboratorio PWA
    Estrategia: solo cachea assets estáticos; las páginas siempre van a red
    para no mostrar datos de pacientes desactualizados. */
-const CACHE_NAME = 'dimalaboratorio-v1';
+const CACHE_NAME = 'dimalaboratorio-v2';
 const STATIC_PREFIX = '/static/';
 
 self.addEventListener('install', (event) => {
